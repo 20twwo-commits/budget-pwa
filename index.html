@@ -9,27 +9,16 @@
 <title>Бюджет</title>
 <link rel="manifest" href="./manifest.webmanifest">
 <link rel="icon" href="./icon.svg">
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
 <style>
 :root{
-  --bg:#F7F3EC;
-  --bg-soft:#EFE7DC;
-  --card:#FFFDF9;
-  --card2:#F5EEE4;
-  --text:#2F2822;
-  --muted:#8A7B6E;
-  --border:#E2D6C7;
-  --border-strong:#D2C2AE;
-  --accent:#D47A3B;
-  --accent-dark:#B85F28;
-  --accent-soft:#F9E7D6;
-  --danger:#C9504A;
-  --danger-soft:#FBE9E7;
-  --warn:#B7791F;
-  --warn-soft:#FDF3DC;
-  --ok:#3F7D58;
-  --ok-soft:#E8F3EC;
-  --radius:22px;
-  --shadow:0 6px 20px rgba(90,60,30,.06);
+  --bg:#F7F3EC; --bg-soft:#EFE7DC; --card:#FFFDF9; --card2:#F5EEE4;
+  --text:#2F2822; --muted:#8A7B6E; --border:#E2D6C7; --border-strong:#D2C2AE;
+  --accent:#D47A3B; --accent-dark:#B85F28; --accent-soft:#F9E7D6;
+  --danger:#C9504A; --danger-soft:#FBE9E7;
+  --warn:#B7791F; --warn-soft:#FDF3DC;
+  --ok:#3F7D58; --ok-soft:#E8F3EC;
+  --radius:22px; --shadow:0 6px 20px rgba(90,60,30,.06);
 }
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 [hidden]{display:none !important}
@@ -37,16 +26,13 @@ html,body{margin:0;background:var(--bg);color:var(--text);
   font-family:system-ui,-apple-system,'Segoe UI',Roboto,sans-serif}
 body{padding:16px 14px 110px;max-width:720px;margin:0 auto}
 h2,h3{margin:0 0 12px}
-h2{font-size:20px;font-weight:800;color:var(--text)}
+h2{font-size:20px;font-weight:800}
 h3{font-size:15px;color:var(--muted);font-weight:700}
 .muted{color:var(--muted)}
 .small{font-size:12px}
 .card{background:var(--card);border:1px solid var(--border);border-radius:var(--radius);
-  padding:18px;margin-bottom:14px;box-shadow:var(--shadow);
-  animation:pop .3s cubic-bezier(.2,.9,.2,1)}
+  padding:18px;margin-bottom:14px;box-shadow:var(--shadow)}
 .card.inner{background:var(--card2);border:1px solid var(--border);margin:14px 0 0}
-@keyframes pop{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
-
 header{display:flex;justify-content:space-between;align-items:center;margin-bottom:16px;gap:10px}
 .brand{font-size:21px;font-weight:800;letter-spacing:-.3px}
 .header-right{display:flex;align-items:center;gap:8px}
@@ -55,34 +41,27 @@ header{display:flex;justify-content:space-between;align-items:center;margin-bott
   overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .icon-btn{background:var(--card);border:1px solid var(--border);color:var(--text);
   font-size:19px;width:44px;height:44px;border-radius:15px;cursor:pointer;
-  display:grid;place-items:center;box-shadow:var(--shadow);transition:transform .15s}
-.icon-btn:active{transform:scale(.92)}
-
+  display:grid;place-items:center;box-shadow:var(--shadow)}
 .hero .big{font-size:36px;font-weight:800;margin:8px 0;letter-spacing:-.8px}
 .hero .big.neg{color:var(--danger)}
 .bar{height:9px;background:var(--bg-soft);border-radius:99px;overflow:hidden;margin-top:10px;
   border:1px solid var(--border)}
 .bar>i{display:block;height:100%;border-radius:99px;transition:width .45s ease;
   background:linear-gradient(90deg,var(--accent),#E8A15D)}
-
 .cat{margin-bottom:14px}
 .cat:last-child{margin-bottom:0}
 .cat-head{display:flex;justify-content:space-between;font-size:14px;font-weight:600}
 .tx{display:flex;justify-content:space-between;align-items:center;padding:12px 0;
   border-bottom:1px solid var(--border);font-size:14px;cursor:pointer}
 .tx:last-child{border-bottom:none}
-.tx:active{opacity:.75}
 .amt{color:var(--danger);font-weight:800;white-space:nowrap}
 .badge{display:inline-block;font-size:10px;padding:2px 7px;border-radius:99px;
   background:var(--accent-soft);color:var(--accent-dark);margin-left:6px;
   vertical-align:middle;font-weight:700}
-
 .fab{position:fixed;right:18px;bottom:18px;width:64px;height:64px;border-radius:50%;
   border:none;font-size:30px;color:#fff;cursor:pointer;z-index:10;
   background:linear-gradient(135deg,var(--accent),var(--accent-dark));
-  box-shadow:0 10px 26px rgba(184,95,40,.35);transition:transform .15s}
-.fab:active{transform:scale(.9)}
-
+  box-shadow:0 10px 26px rgba(184,95,40,.35)}
 .backdrop{position:fixed;inset:0;background:rgba(47,40,34,.45);opacity:0;
   pointer-events:none;transition:.25s;z-index:20}
 .backdrop.open{opacity:1;pointer-events:auto}
@@ -93,13 +72,11 @@ header{display:flex;justify-content:space-between;align-items:center;margin-bott
 .sheet.open{transform:translateY(0)}
 .sheet-handle{width:42px;height:4px;background:var(--border-strong);border-radius:9px;
   margin:0 auto 14px}
-
 .tabs{display:flex;gap:8px;margin-bottom:14px;background:var(--bg-soft);
   padding:5px;border-radius:16px;border:1px solid var(--border)}
 .tab{flex:1;background:transparent;border:none;color:var(--muted);padding:10px;
-  border-radius:12px;font-size:13px;cursor:pointer;transition:.2s;font-weight:600}
+  border-radius:12px;font-size:13px;cursor:pointer;font-weight:600}
 .tab.active{background:var(--card);color:var(--text);box-shadow:0 2px 8px rgba(80,50,20,.08)}
-
 .form-field{background:var(--card);border:1.5px solid var(--border);border-radius:16px;
   padding:12px 14px;margin-bottom:12px}
 .form-field .lbl{display:block;font-size:12px;font-weight:700;color:var(--muted);
@@ -107,26 +84,18 @@ header{display:flex;justify-content:space-between;align-items:center;margin-bott
 .form-field input,.form-field select,.form-field textarea{
   width:100%;background:#fff;border:1.5px solid var(--border-strong);
   color:var(--text);border-radius:12px;padding:12px 13px;font-size:16px;
-  font-family:inherit;outline:none;transition:border .2s,box-shadow .2s}
+  font-family:inherit;outline:none}
 .form-field textarea{resize:none;margin:0}
-.form-field input:focus,.form-field select:focus,.form-field textarea:focus{
-  border-color:var(--accent);box-shadow:0 0 0 3px var(--accent-soft)}
 .form-field .hint{font-size:12px;color:var(--muted);margin-top:6px}
-
 .btn{width:100%;border:none;border-radius:15px;padding:14px;font-size:15px;
   font-weight:700;cursor:pointer;background:var(--bg-soft);color:var(--text);
-  border:1px solid var(--border);transition:transform .12s,opacity .12s;margin-top:10px}
-.btn:active{transform:scale(.98)}
+  border:1px solid var(--border);margin-top:10px}
 .btn.primary{background:linear-gradient(135deg,var(--accent),var(--accent-dark));
   color:#fff;border:none;box-shadow:0 6px 16px rgba(184,95,40,.22)}
 .btn.danger{background:var(--danger-soft);color:var(--danger);border-color:#F0C9C6}
-.btn.ghost{background:transparent;border-color:transparent;color:var(--muted)}
 .btn.yandex{background:#FC3F1D;color:#fff;border:none}
-.btn:disabled{opacity:.6;cursor:not-allowed}
-
 .file{display:block;text-align:center;position:relative}
 #preview:empty{display:none}
-
 .batch-item{display:flex;align-items:flex-start;gap:10px;padding:12px;
   background:var(--card);border:1.5px solid var(--border);border-radius:16px;margin-bottom:8px}
 .batch-item input[type=checkbox]{width:22px;height:22px;margin-top:2px;flex:0 0 auto;
@@ -135,7 +104,6 @@ header{display:flex;justify-content:space-between;align-items:center;margin-bott
   border-radius:12px;padding:9px 12px;font-size:13px;font-weight:600;margin-bottom:12px}
 .warn{background:var(--warn-soft);border:1px solid #EED09A;color:var(--warn);
   border-radius:14px;padding:11px 13px;font-size:13px;margin-bottom:12px}
-
 .cat-edit-card{background:var(--card);border:1.5px solid var(--border);
   border-radius:16px;padding:12px 14px;margin-bottom:10px}
 .cat-edit-top{display:flex;justify-content:space-between;align-items:center;margin-bottom:8px}
@@ -146,8 +114,6 @@ header{display:flex;justify-content:space-between;align-items:center;margin-bott
 .cat-limit-row label{font-size:12px;color:var(--muted);flex:0 0 auto;font-weight:600}
 .cat-limit-row input{flex:1;background:#fff;border:1.5px solid var(--border-strong);
   border-radius:11px;padding:10px 12px;font-size:15px;color:var(--text);outline:none}
-.cat-limit-row input:focus{border-color:var(--accent);box-shadow:0 0 0 3px var(--accent-soft)}
-
 .auth-wrap{min-height:78vh;display:grid;place-items:center;padding:10px}
 .auth-card{width:100%;max-width:400px;background:var(--card);border:1px solid var(--border);
   border-radius:26px;padding:24px 20px;box-shadow:var(--shadow)}
@@ -155,23 +121,23 @@ header{display:flex;justify-content:space-between;align-items:center;margin-bott
 .auth-sub{text-align:center;color:var(--muted);font-size:13px;margin-bottom:18px}
 .auth-err{background:var(--danger-soft);color:var(--danger);border:1px solid #F0C9C6;
   border-radius:12px;padding:10px 12px;font-size:13px;margin-bottom:10px;display:none}
+.filters{display:flex;gap:8px;margin-bottom:12px;flex-wrap:wrap}
+.filters select{flex:1;min-width:130px;background:#fff;border:1.5px solid var(--border-strong);
+  color:var(--text);border-radius:12px;padding:10px 12px;font-size:14px;font-family:inherit;outline:none}
+canvas#monthlyChart{width:100%;height:220px}
 </style>
 </head>
 <body>
 
-<!-- ЭКРАН ВХОДА -->
 <div id="authScreen" class="auth-wrap" hidden>
   <div class="auth-card">
     <div class="auth-title">💰 Бюджет</div>
     <div class="auth-sub">Учёт расходов с ИИ-распознаванием скриншотов</div>
-
     <div class="tabs">
       <button class="tab active" id="tabLogin" type="button">Войти</button>
       <button class="tab" id="tabReg" type="button">Регистрация</button>
     </div>
-
     <div class="auth-err" id="authErr"></div>
-
     <div class="form-field">
       <label class="lbl" for="authEmail">Почта</label>
       <input id="authEmail" type="email" placeholder="you@example.com" autocomplete="email">
@@ -180,13 +146,10 @@ header{display:flex;justify-content:space-between;align-items:center;margin-bott
       <label class="lbl" for="authPass">Пароль</label>
       <input id="authPass" type="password" placeholder="Минимум 4 символа" autocomplete="current-password">
     </div>
-
     <button class="btn primary" id="authSubmit" type="button">Войти</button>
-    <button class="btn yandex" id="btnYandex" type="button" style="display:none;margin-top:10px">Войти через Яндекс</button>
   </div>
 </div>
 
-<!-- ОСНОВНОЕ ПРИЛОЖЕНИЕ -->
 <div id="app" hidden>
   <header>
     <div class="brand">💰 Бюджет</div>
@@ -198,7 +161,18 @@ header{display:flex;justify-content:space-between;align-items:center;margin-bott
 
   <section class="card hero" id="hero"></section>
   <section class="card"><h3>Категории</h3><div id="cats"></div></section>
-  <section class="card"><h3>Последние траты <span class="muted small" style="font-weight:500">— нажмите для редактирования</span></h3><div id="txs"></div></section>
+  <section class="card">
+    <h3>Статистика по месяцам</h3>
+    <canvas id="monthlyChart" height="220"></canvas>
+  </section>
+  <section class="card">
+    <h3>Последние траты <span class="muted small" style="font-weight:500">— нажмите для редактирования</span></h3>
+    <div class="filters">
+      <select id="filterCat"><option value="">Все категории</option></select>
+      <select id="filterMonth"><option value="">Все месяцы</option></select>
+    </div>
+    <div id="txs"></div>
+  </section>
 
   <button class="fab" id="fab">＋</button>
   <div class="backdrop" id="backdrop"></div>
@@ -209,7 +183,6 @@ header{display:flex;justify-content:space-between;align-items:center;margin-bott
 </div>
 
 <script>
-/* ================= STORAGE & SYNC ================= */
 const KEY='budget_v1';
 const DEFAULT_CATS=[
  {id:'food',name:'Продукты',icon:'🛒',limit:0,kw:['продукт','пятёрочка','пятерочка','магнит','лента','перекрёсток','ашан','вкусвилл','самокат','дикси','светофор']},
@@ -221,7 +194,6 @@ const DEFAULT_CATS=[
  {id:'shop',name:'Покупки',icon:'🛍️',limit:0,kw:['одежда','кроссовки','техника','озон','wildberries','вайлдберриз','маркет']},
  {id:'other',name:'Прочее',icon:'📦',limit:0,kw:[]}
 ];
-
 function defaultState(){
   return {income:0, cats:DEFAULT_CATS.map(c=>({...c,kw:[...c.kw]})), tx:[], onboarded:false};
 }
@@ -232,7 +204,6 @@ function normalizeState(s){
   s.income = Number(s.income) || 0;
   return s;
 }
-
 let state = defaultState();
 let currentUser = null;
 let syncTimer = null;
@@ -255,7 +226,6 @@ async function syncState(){
   }catch(e){}
 }
 
-/* ================= HELPERS ================= */
 const $=s=>document.querySelector(s);
 const fmt=n=>new Intl.NumberFormat('ru-RU',{maximumFractionDigits:0}).format(Math.round(n))+' ₽';
 const num=s=>parseFloat(String(s).replace(/\s/g,'').replace(',','.'))||0;
@@ -294,7 +264,6 @@ function resolveCat(category){
       || state.cats[state.cats.length-1];
 }
 
-/* ================= ПАРСЕР ТЕКСТА ================= */
 const RU_NUMS={ноль:0,один:1,одна:1,два:2,две:2,три:3,четыре:4,пять:5,шесть:6,семь:7,
  восемь:8,девять:9,десять:10,одиннадцать:11,двенадцать:12,тринадцать:13,четырнадцать:14,
  пятнадцать:15,шестнадцать:16,семнадцать:17,восемнадцать:18,девятнадцать:19,двадцать:20,
@@ -326,12 +295,10 @@ function cleanItemText(s){
 function findAmounts(text){
   const t = String(text||'').toLowerCase().replace(/\u00a0/g,' ');
   const matches = [];
-
   for (const m of t.matchAll(/\d+(?:[.,]\d{1,2})?/g)) {
     const val = num(m[0]);
-    if (val > 0) matches.push({amount: val, start: m.index, end: m.index + m[0].length, type:'digit'});
+    if (val > 0) matches.push({amount: val, start: m.index, end: m.index + m[0].length});
   }
-
   const tokens = [];
   for (const m of t.matchAll(/[а-яё]+/g)) {
     tokens.push({word: m[0], start: m.index, end: m.index + m[0].length});
@@ -340,25 +307,18 @@ function findAmounts(text){
   while (i < tokens.length) {
     if (tokens[i].word in RU_NUMS) {
       const startIdx = i;
-      let cur = 0;
-      let has = false;
-      let j = i;
+      let cur = 0, has = false, j = i;
       while (j < tokens.length && tokens[j].word in RU_NUMS) {
         const v = RU_NUMS[tokens[j].word];
-        if (v === 1000) cur = (cur || 1) * 1000;
-        else cur += v;
-        has = true;
-        j++;
+        if (v === 1000) cur = (cur || 1) * 1000; else cur += v;
+        has = true; j++;
       }
       if (has && cur > 0) {
-        matches.push({amount: cur, start: tokens[startIdx].start, end: tokens[j-1].end, type:'word'});
+        matches.push({amount: cur, start: tokens[startIdx].start, end: tokens[j-1].end});
       }
       i = j;
-    } else {
-      i++;
-    }
+    } else i++;
   }
-
   matches.sort((a,b) => a.start - b.start || (b.end - b.start) - (a.end - a.start));
   const filtered = [];
   for (const m of matches) {
@@ -376,7 +336,6 @@ function parseTextFallback(text){
 function parseTextMulti(text){
   const amounts = findAmounts(text);
   if (!amounts.length) return [parseTextFallback(text)];
-
   const results = [];
   let prevEnd = 0;
   for (let i = 0; i < amounts.length; i++) {
@@ -384,13 +343,11 @@ function parseTextMulti(text){
     let descRaw = text.slice(prevEnd, a.start);
     let note = cleanItemText(descRaw);
     let catText = descRaw;
-
     if (i === amounts.length - 1) {
       const trailing = text.slice(a.end);
       catText += ' ' + trailing;
       if (!note) note = cleanItemText(trailing);
     }
-
     const cat = findCat(catText) || findCat(note);
     results.push({
       amount: a.amount,
@@ -404,7 +361,6 @@ function parseTextMulti(text){
   return results;
 }
 
-/* ================= QR ФНС + OCR ================= */
 function parseFnsQr(qr){
   try{ const u=new URLSearchParams(qr); const s=u.get('s')||u.get('sum'); if(s) return num(s); }catch(e){}
   const m=qr.match(/[?&]s=([\d.]+)/); return m?num(m[1]):null;
@@ -421,15 +377,13 @@ function parseOcr(text){
   const cand=[];
   if(amount==null){
     for(const m of text.matchAll(/[-−]?\s*(\d[\d\s]*[.,]\d{2})\s*(?:₽|руб)?/g)){
-      const v=Math.abs(num(m[1]));
-      if(v>=10) cand.push(v);
+      const v=Math.abs(num(m[1])); if(v>=10) cand.push(v);
     }
   }
   if(amount==null && cand.length) amount=Math.max(...cand);
   if(amount==null){
     for(const m of text.matchAll(/(\d[\d\s]{2,})\s*(?:₽|руб)/g)){
-      const v=Math.abs(num(m[1]));
-      if(v>=10) cand.push(v);
+      const v=Math.abs(num(m[1])); if(v>=10) cand.push(v);
     }
     if(cand.length) amount=Math.max(...cand);
   }
@@ -450,7 +404,6 @@ function loadScript(src){
   });
 }
 
-/* ================= GIGACHAT ================= */
 async function gigachatParseImage(base64, mimeType){
   let r;
   try{
@@ -463,18 +416,14 @@ async function gigachatParseImage(base64, mimeType){
         cats: state.cats.map(c=>({id:c.id,name:c.name,kw:c.kw||[]}))
       })
     });
-  }catch(e){
-    throw new Error('Сеть: '+e.message);
-  }
+  }catch(e){ throw new Error('Сеть: '+e.message); }
   const text=await r.text();
   let data;
-  try{ data=JSON.parse(text); }
-  catch(e){ throw new Error('Сервер вернул не JSON (HTTP '+r.status+')'); }
+  try{ data=JSON.parse(text); } catch(e){ throw new Error('Сервер вернул не JSON (HTTP '+r.status+')'); }
   if(!r.ok) throw new Error(data.error||('HTTP '+r.status));
   return data.transactions||[];
 }
 
-/* ================= ИЗОБРАЖЕНИЕ ================= */
 async function fileToCompressedBase64(file,maxDim=1600,quality=0.85){
   const img=await createImageBitmap(file);
   const sc=Math.min(1,maxDim/Math.max(img.width,img.height));
@@ -489,15 +438,11 @@ async function handleFile(file){
   const out=$('#photoOut');
   out.textContent='Обрабатываю скриншот…';
   const compressed=await fileToCompressedBase64(file);
-
   let aiError=null;
   try{
     out.textContent='GigaChat распознаёт…';
     const txs=await gigachatParseImage(compressed.base64,compressed.mime);
-    if(!txs.length){
-      out.textContent='GigaChat не нашёл операций на скриншоте';
-      return;
-    }
+    if(!txs.length){ out.textContent='GigaChat не нашёл операций на скриншоте'; return; }
     out.textContent=`GigaChat нашёл ${txs.length} операций ✓`;
     if(txs.length===1) showPreview({...txs[0],_aiOk:true});
     else showBatchPreview(txs);
@@ -531,7 +476,6 @@ async function handleFile(file){
   showPreview(parsed);
 }
 
-/* ================= UI SHEET ================= */
 function openSheet(html){
   $('#sheetBody').innerHTML=html;
   $('#sheet').classList.add('open');
@@ -543,7 +487,6 @@ function closeSheet(){
 }
 $('#backdrop').onclick=closeSheet;
 
-/* ================= ДОБАВЛЕНИЕ ================= */
 function openAdd(){
   openSheet(`
     <h2>Добавить трату</h2>
@@ -555,19 +498,19 @@ function openAdd(){
     <div id="tab-text" class="tabpane">
       <div class="form-field">
         <label class="lbl">Что купили и за сколько</label>
-        <textarea id="txt" rows="2" placeholder="кофе 250 · такси 600 · пятёрочка 1200"></textarea>
+        <textarea id="txt" rows="2" placeholder="кфс 600 такси 700 автобус 47"></textarea>
       </div>
       <button class="btn primary" id="parseTextBtn" type="button">Распознать</button>
     </div>
     <div id="tab-voice" class="tabpane" hidden>
       <button class="btn primary" id="mic" type="button">🎤 Скажи трату</button>
-      <p class="muted small" id="voiceOut" style="margin-top:10px">Например: «кофе двести пятьдесят рублей»</p>
+      <p class="muted small" id="voiceOut" style="margin-top:10px">Например: «кфс 600 такси 700»</p>
     </div>
     <div id="tab-photo" class="tabpane" hidden>
       <label class="btn primary file">📎 Выбрать скриншот
         <input type="file" id="file" accept="image/*" hidden>
       </label>
-      <p class="muted small" id="photoOut" style="margin-top:10px">Скриншот истории операций → ИИ сам найдёт все списания</p>
+      <p class="muted small" id="photoOut" style="margin-top:10px">Скриншот истории операций → ИИ найдёт все списания</p>
     </div>
     <div id="preview"></div>
   `);
@@ -611,7 +554,7 @@ function showPreview(p){
       </div>
       <div class="form-field">
         <label class="lbl" for="pMerchant">Магазин / место</label>
-        <input id="pMerchant" placeholder="Например: Пятёрочка" value="${esc(p.merchant||'')}">
+        <input id="pMerchant" placeholder="Например: КФС" value="${esc(p.merchant||'')}">
       </div>
       <div class="form-field">
         <label class="lbl" for="pNote">Заметка</label>
@@ -634,7 +577,6 @@ function showPreview(p){
   };
 }
 
-/* ================= BATCH PREVIEW ================= */
 let batchParsed=[];
 function showBatchPreview(txs){
   batchParsed=txs.map(t=>{
@@ -686,14 +628,10 @@ function renderBatchPreview(){
   };
 }
 
-/* ================= ГОЛОС ================= */
 function startVoice(){
   const SR=window.SpeechRecognition||window.webkitSpeechRecognition;
   const out=$('#voiceOut');
-  if(!SR){
-    out.textContent='Голос не поддерживается в этом браузере. Работает в Chrome/Edge/Android.';
-    return;
-  }
+  if(!SR){ out.textContent='Голос не поддерживается в этом браузере.'; return; }
   const r=new SR(); r.lang='ru-RU'; r.interimResults=false; r.maxAlternatives=1;
   out.textContent='Слушаю…';
   r.onresult=e=>{
@@ -707,7 +645,6 @@ function startVoice(){
   r.start();
 }
 
-/* ================= РЕДАКТИРОВАНИЕ ================= */
 function openEdit(txId){
   const t=state.tx.find(x=>x.id===txId);
   if(!t) return;
@@ -741,8 +678,7 @@ function openEdit(txId){
   $('#eSave').onclick=()=>{
     const a=parseFloat($('#eAmount').value);
     if(!a||a<=0){ $('#eAmount').focus(); return; }
-    t.amount=a;
-    t.catId=$('#eCat').value;
+    t.amount=a; t.catId=$('#eCat').value;
     t.merchant=$('#eMerchant').value.trim();
     t.note=$('#eNote').value.trim();
     t.date=$('#eDate').value+'T12:00:00.000Z';
@@ -756,7 +692,6 @@ function openEdit(txId){
   };
 }
 
-/* ================= НАСТРОЙКИ ================= */
 function collectSettingsForm(){
   if($('#sIncome')) state.income=num($('#sIncome').value);
   document.querySelectorAll('#sCats input[data-cat]').forEach(inp=>{
@@ -769,7 +704,6 @@ function collectSettingsForm(){
 function openSettings(){
   openSheet(`
     <h2>Настройки</h2>
-
     <div class="form-field">
       <label class="lbl" for="sIncome">Доход / лимит на месяц, ₽</label>
       <input type="number" id="sIncome" inputmode="decimal" placeholder="Например, 80000" value="${state.income||''}">
@@ -914,7 +848,46 @@ function exportCsv(){
   URL.revokeObjectURL(url);
 }
 
-/* ================= РЕНДЕР ================= */
+function renderChart(){
+  const canvas = document.getElementById('monthlyChart');
+  if (!canvas || !window.Chart) return;
+  const byMonth = {};
+  state.tx.forEach(t => {
+    const ym = t.date.slice(0, 7);
+    byMonth[ym] = (byMonth[ym] || 0) + t.amount;
+  });
+  const months = Object.keys(byMonth).sort().slice(-6);
+  const labels = months.map(m => {
+    const [y, mo] = m.split('-');
+    return `${mo}.${y.slice(2)}`;
+  });
+  const data = months.map(m => byMonth[m]);
+
+  if (window._monthlyChart) window._monthlyChart.destroy();
+  window._monthlyChart = new Chart(canvas, {
+    type: 'bar',
+    data: {
+      labels,
+      datasets: [{
+        label: 'Траты, ₽',
+        data,
+        backgroundColor: 'rgba(212,122,59,0.75)',
+        borderColor: '#D47A3B',
+        borderWidth: 1,
+        borderRadius: 6
+      }]
+    },
+    options: {
+      responsive: true,
+      maintainAspectRatio: false,
+      plugins: { legend: { display: false } },
+      scales: {
+        y: { beginAtZero: true, ticks: { callback: v => Number(v).toLocaleString('ru-RU') + ' ₽' } }
+      }
+    }
+  });
+}
+
 function renderAll(){
   const ym=new Date().toISOString().slice(0,7);
   const mTx=state.tx.filter(t=>t.date.slice(0,7)===ym);
@@ -949,7 +922,32 @@ function renderAll(){
     </div>`;
   }).join('');
 
-  const list=[...state.tx].sort((a,b)=>b.date.localeCompare(a.date)).slice(0,60);
+  const catSelect = document.getElementById('filterCat');
+  const monthSelect = document.getElementById('filterMonth');
+  if (catSelect) {
+    const cur = catSelect.value;
+    catSelect.innerHTML = '<option value="">Все категории</option>' +
+      state.cats.map(c => `<option value="${c.id}">${c.icon} ${esc(c.name)}</option>`).join('');
+    catSelect.value = cur;
+  }
+  if (monthSelect) {
+    const cur = monthSelect.value;
+    const months = [...new Set(state.tx.map(t => t.date.slice(0,7)))].sort().reverse();
+    monthSelect.innerHTML = '<option value="">Все месяцы</option>' +
+      months.map(m => {
+        const [y, mo] = m.split('-');
+        return `<option value="${m}">${mo}.${y.slice(2)}</option>`;
+      }).join('');
+    monthSelect.value = cur;
+  }
+
+  const fCat = catSelect?.value || '';
+  const fMonth = monthSelect?.value || '';
+  let list = [...state.tx].sort((a,b)=>b.date.localeCompare(a.date));
+  if (fCat) list = list.filter(t => t.catId === fCat);
+  if (fMonth) list = list.filter(t => t.date.slice(0,7) === fMonth);
+  list = list.slice(0, 60);
+
   $('#txs').innerHTML=list.length?list.map(t=>{
     const c=state.cats.find(x=>x.id===t.catId)||{icon:'❔',name:'Прочее'};
     const d=new Date(t.date);
@@ -961,20 +959,13 @@ function renderAll(){
       </div>
       <div class="amt">−${fmt(t.amount)}</div></div>`;
   }).join(''):'<div class="muted">Пока пусто</div>';
+
+  renderChart();
 }
 
-/* ================= АВТОРИЗАЦИЯ ================= */
 let authMode='login';
-let serverConfig={yandexAuth:false};
-
-function showAuthError(msg){
-  const el=$('#authErr');
-  el.textContent=msg;
-  el.style.display='block';
-}
-function hideAuthError(){
-  $('#authErr').style.display='none';
-}
+function showAuthError(msg){ const el=$('#authErr'); el.textContent=msg; el.style.display='block'; }
+function hideAuthError(){ $('#authErr').style.display='none'; }
 
 async function submitAuth(){
   hideAuthError();
@@ -983,8 +974,7 @@ async function submitAuth(){
   if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return showAuthError('Укажите корректную почту');
   if(!password || password.length<4) return showAuthError('Пароль минимум 4 символа');
 
-  const btn=$('#authSubmit');
-  btn.disabled=true;
+  const btn=$('#authSubmit'); btn.disabled=true;
   const url = authMode==='login' ? '/api/auth/login' : '/api/auth/register';
   try{
     const r=await fetch(url,{
@@ -995,45 +985,30 @@ async function submitAuth(){
     });
     const data=await r.json();
     if(!r.ok){ showAuthError(data.error||'Ошибка входа'); btn.disabled=false; return; }
-
     currentUser=data.user;
     state=normalizeState(data.state);
     saveLocal();
-
     enterApp();
   }catch(e){
     showAuthError('Нет соединения с сервером: '+e.message);
-  }finally{
-    btn.disabled=false;
-  }
+  }finally{ btn.disabled=false; }
 }
 
 async function doLogout(){
   try{ await fetch('/api/auth/logout',{method:'POST',credentials:'same-origin'}); }catch(e){}
-  currentUser=null;
-  state=defaultState();
+  currentUser=null; state=defaultState();
   localStorage.removeItem(KEY);
-  $('#app').hidden=true;
-  $('#authScreen').hidden=false;
-  $('#authPass').value='';
-  hideAuthError();
-  closeSheet();
+  $('#app').hidden=true; $('#authScreen').hidden=false;
+  $('#authPass').value=''; hideAuthError(); closeSheet();
 }
 
 function enterApp(){
-  $('#authScreen').hidden=true;
-  $('#app').hidden=false;
+  $('#authScreen').hidden=true; $('#app').hidden=false;
   $('#userPill').textContent=currentUser?.email||'';
-  hideAuthError();
-  renderAll();
+  hideAuthError(); renderAll();
 }
 
 async function init(){
-  try{
-    const cr=await fetch('/api/config');
-    if(cr.ok) serverConfig=await cr.json();
-  }catch(e){}
-
   try{
     const r=await fetch('/api/auth/me',{credentials:'same-origin'});
     if(r.ok){
@@ -1045,37 +1020,28 @@ async function init(){
       return;
     }
   }catch(e){}
-
-  $('#app').hidden=true;
-  $('#authScreen').hidden=false;
-  if(serverConfig.yandexAuth) $('#btnYandex').style.display='block';
+  $('#app').hidden=true; $('#authScreen').hidden=false;
 }
 
 $('#tabLogin').onclick=()=>{
-  authMode='login';
-  $('#tabLogin').classList.add('active');
-  $('#tabReg').classList.remove('active');
-  $('#authSubmit').textContent='Войти';
-  hideAuthError();
+  authMode='login'; $('#tabLogin').classList.add('active'); $('#tabReg').classList.remove('active');
+  $('#authSubmit').textContent='Войти'; hideAuthError();
 };
 $('#tabReg').onclick=()=>{
-  authMode='register';
-  $('#tabReg').classList.add('active');
-  $('#tabLogin').classList.remove('active');
-  $('#authSubmit').textContent='Создать аккаунт';
-  hideAuthError();
+  authMode='register'; $('#tabReg').classList.add('active'); $('#tabLogin').classList.remove('active');
+  $('#authSubmit').textContent='Создать аккаунт'; hideAuthError();
 };
 $('#authSubmit').onclick=submitAuth;
 $('#authPass').onkeydown=e=>{ if(e.key==='Enter') submitAuth(); };
-$('#btnYandex').onclick=()=>{ location.href='/api/auth/yandex'; };
 
-/* ================= INIT APP ================= */
 $('#fab').onclick=openAdd;
 $('#btnSettings').onclick=openSettings;
 $('#txs').onclick=e=>{
   const el=e.target.closest('[data-txid]');
   if(el) openEdit(el.dataset.txid);
 };
+document.getElementById('filterCat')?.addEventListener('change', renderAll);
+document.getElementById('filterMonth')?.addEventListener('change', renderAll);
 
 init();
 if('serviceWorker' in navigator) navigator.serviceWorker.register('./sw.js');
