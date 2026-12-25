@@ -3,117 +3,215 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta name="theme-color" content="#0f1115">
+<meta name="theme-color" content="#F7F3EC">
 <meta name="apple-mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
 <title>Бюджет</title>
 <link rel="manifest" href="./manifest.webmanifest">
 <link rel="icon" href="./icon.svg">
 <style>
 :root{
-  --bg:#0f1115; --card:#171a21; --card2:#1e222b; --text:#e8eaef; --muted:#8b93a7;
-  --accent:#6ee7b7; --accent2:#38bdf8; --danger:#f87171; --warn:#fbbf24; --radius:18px;
+  --bg:#F7F3EC;
+  --bg-soft:#EFE7DC;
+  --card:#FFFDF9;
+  --card2:#F5EEE4;
+  --text:#2F2822;
+  --muted:#8A7B6E;
+  --border:#E2D6C7;
+  --border-strong:#D2C2AE;
+  --accent:#D47A3B;
+  --accent-dark:#B85F28;
+  --accent-soft:#F9E7D6;
+  --danger:#C9504A;
+  --danger-soft:#FBE9E7;
+  --warn:#B7791F;
+  --warn-soft:#FDF3DC;
+  --ok:#3F7D58;
+  --ok-soft:#E8F3EC;
+  --radius:22px;
+  --shadow:0 6px 20px rgba(90,60,30,.06);
 }
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 html,body{margin:0;background:var(--bg);color:var(--text);
   font-family:system-ui,-apple-system,'Segoe UI',Roboto,sans-serif}
-body{padding:14px 14px 110px;max-width:720px;margin:0 auto}
+body{padding:16px 14px 110px;max-width:720px;margin:0 auto}
 h2,h3{margin:0 0 12px}
-h2{font-size:19px}h3{font-size:15px;color:var(--muted);font-weight:600}
+h2{font-size:20px;font-weight:800;color:var(--text)}
+h3{font-size:15px;color:var(--muted);font-weight:700}
 .muted{color:var(--muted)}
 .small{font-size:12px}
-.card{background:var(--card);border-radius:var(--radius);padding:16px;margin-bottom:14px;
-  animation:pop .35s cubic-bezier(.2,.9,.2,1)}
-.card.inner{background:var(--card2);margin:12px 0 0}
-@keyframes pop{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
-header{display:flex;justify-content:space-between;align-items:center;margin-bottom:14px}
-.brand{font-size:20px;font-weight:700}
-.icon-btn{background:var(--card);border:none;color:var(--text);font-size:20px;
-  width:44px;height:44px;border-radius:14px;cursor:pointer;transition:transform .15s}
-.icon-btn:active{transform:scale(.9)}
-.hero .big{font-size:34px;font-weight:800;margin:6px 0;letter-spacing:-.5px}
+.card{background:var(--card);border:1px solid var(--border);border-radius:var(--radius);
+  padding:18px;margin-bottom:14px;box-shadow:var(--shadow);
+  animation:pop .3s cubic-bezier(.2,.9,.2,1)}
+.card.inner{background:var(--card2);border:1px solid var(--border);margin:14px 0 0}
+@keyframes pop{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+
+header{display:flex;justify-content:space-between;align-items:center;margin-bottom:16px;gap:10px}
+.brand{font-size:21px;font-weight:800;letter-spacing:-.3px}
+.header-right{display:flex;align-items:center;gap:8px}
+.user-pill{background:var(--card);border:1px solid var(--border);border-radius:99px;
+  padding:6px 12px;font-size:12px;color:var(--muted);max-width:160px;
+  overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.icon-btn{background:var(--card);border:1px solid var(--border);color:var(--text);
+  font-size:19px;width:44px;height:44px;border-radius:15px;cursor:pointer;
+  display:grid;place-items:center;box-shadow:var(--shadow);transition:transform .15s}
+.icon-btn:active{transform:scale(.92)}
+
+.hero .big{font-size:36px;font-weight:800;margin:8px 0;letter-spacing:-.8px}
 .hero .big.neg{color:var(--danger)}
-.bar{height:8px;background:#232833;border-radius:99px;overflow:hidden;margin-top:8px}
-.bar>i{display:block;height:100%;border-radius:99px;transition:width .5s ease;
-  background:linear-gradient(90deg,var(--accent),var(--accent2))}
+.bar{height:9px;background:var(--bg-soft);border-radius:99px;overflow:hidden;margin-top:10px;
+  border:1px solid var(--border)}
+.bar>i{display:block;height:100%;border-radius:99px;transition:width .45s ease;
+  background:linear-gradient(90deg,var(--accent),#E8A15D)}
+
 .cat{margin-bottom:14px}
 .cat:last-child{margin-bottom:0}
-.cat-head{display:flex;justify-content:space-between;font-size:14px}
-.tx{display:flex;justify-content:space-between;align-items:center;padding:10px 0;
-  border-bottom:1px solid #232833;font-size:14px;cursor:pointer}
+.cat-head{display:flex;justify-content:space-between;font-size:14px;font-weight:600}
+.tx{display:flex;justify-content:space-between;align-items:center;padding:12px 0;
+  border-bottom:1px solid var(--border);font-size:14px;cursor:pointer}
 .tx:last-child{border-bottom:none}
-.tx:active{background:rgba(255,255,255,.03)}
-.amt{color:var(--danger);font-weight:700;white-space:nowrap}
-.fab{position:fixed;right:18px;bottom:18px;width:62px;height:62px;border-radius:50%;
-  border:none;font-size:30px;color:#08110d;cursor:pointer;z-index:10;
-  background:linear-gradient(135deg,var(--accent),var(--accent2));
-  box-shadow:0 10px 30px rgba(56,189,248,.35);transition:transform .15s}
+.tx:active{opacity:.75}
+.amt{color:var(--danger);font-weight:800;white-space:nowrap}
+.badge{display:inline-block;font-size:10px;padding:2px 7px;border-radius:99px;
+  background:var(--accent-soft);color:var(--accent-dark);margin-left:6px;
+  vertical-align:middle;font-weight:700}
+
+.fab{position:fixed;right:18px;bottom:18px;width:64px;height:64px;border-radius:50%;
+  border:none;font-size:30px;color:#fff;cursor:pointer;z-index:10;
+  background:linear-gradient(135deg,var(--accent),var(--accent-dark));
+  box-shadow:0 10px 26px rgba(184,95,40,.35);transition:transform .15s}
 .fab:active{transform:scale(.9)}
-.backdrop{position:fixed;inset:0;background:rgba(0,0,0,.55);opacity:0;
+
+.backdrop{position:fixed;inset:0;background:rgba(47,40,34,.45);opacity:0;
   pointer-events:none;transition:.25s;z-index:20}
 .backdrop.open{opacity:1;pointer-events:auto}
 .sheet{position:fixed;left:0;right:0;bottom:0;z-index:30;background:var(--card);
-  border-radius:22px 22px 0 0;padding:18px 16px 26px;max-height:88vh;overflow:auto;
-  transform:translateY(110%);transition:transform .28s cubic-bezier(.2,.9,.2,1)}
+  border-radius:26px 26px 0 0;padding:18px 16px 28px;max-height:90vh;overflow:auto;
+  transform:translateY(110%);transition:transform .28s cubic-bezier(.2,.9,.2,1);
+  border-top:1px solid var(--border);box-shadow:0 -8px 30px rgba(60,40,20,.12)}
 .sheet.open{transform:translateY(0)}
-.sheet-handle{width:40px;height:4px;background:#2c3240;border-radius:9px;margin:0 auto 14px}
-.tabs{display:flex;gap:8px;margin-bottom:14px}
-.tab{flex:1;background:var(--card2);border:none;color:var(--muted);padding:11px;
-  border-radius:14px;font-size:13px;cursor:pointer;transition:.2s}
-.tab.active{background:linear-gradient(135deg,var(--accent),var(--accent2));color:#08110d;font-weight:700}
-textarea,input,select{width:100%;background:var(--card2);border:1px solid #262c38;
-  color:var(--text);border-radius:14px;padding:12px;font-size:15px;font-family:inherit;
-  outline:none;transition:border .2s}
-textarea:focus,input:focus,select:focus{border-color:var(--accent2)}
-textarea{resize:none;margin-bottom:10px}
-.btn{width:100%;border:none;border-radius:14px;padding:13px;font-size:15px;
-  font-weight:600;cursor:pointer;background:var(--card2);color:var(--text);
-  transition:transform .12s,filter .12s;margin-top:10px}
-.btn:active{transform:scale(.97)}
-.btn.primary{background:linear-gradient(135deg,var(--accent),var(--accent2));color:#08110d}
-.btn.ghost{background:transparent;color:var(--muted)}
-.btn.danger{background:rgba(248,113,113,.15);color:var(--danger)}
+.sheet-handle{width:42px;height:4px;background:var(--border-strong);border-radius:9px;
+  margin:0 auto 14px}
+
+.tabs{display:flex;gap:8px;margin-bottom:14px;background:var(--bg-soft);
+  padding:5px;border-radius:16px;border:1px solid var(--border)}
+.tab{flex:1;background:transparent;border:none;color:var(--muted);padding:10px;
+  border-radius:12px;font-size:13px;cursor:pointer;transition:.2s;font-weight:600}
+.tab.active{background:var(--card);color:var(--text);box-shadow:0 2px 8px rgba(80,50,20,.08)}
+
+/* Чёткие поля ввода с границами */
+.form-field{background:var(--card);border:1.5px solid var(--border);border-radius:16px;
+  padding:12px 14px;margin-bottom:12px}
+.form-field .lbl{display:block;font-size:12px;font-weight:700;color:var(--muted);
+  margin-bottom:6px;text-transform:uppercase;letter-spacing:.3px}
+.form-field input,.form-field select,.form-field textarea{
+  width:100%;background:#fff;border:1.5px solid var(--border-strong);
+  color:var(--text);border-radius:12px;padding:12px 13px;font-size:16px;
+  font-family:inherit;outline:none;transition:border .2s,box-shadow .2s}
+.form-field textarea{resize:none;margin:0}
+.form-field input:focus,.form-field select:focus,.form-field textarea:focus{
+  border-color:var(--accent);box-shadow:0 0 0 3px var(--accent-soft)}
+.form-field .hint{font-size:12px;color:var(--muted);margin-top:6px}
+
+.btn{width:100%;border:none;border-radius:15px;padding:14px;font-size:15px;
+  font-weight:700;cursor:pointer;background:var(--bg-soft);color:var(--text);
+  border:1px solid var(--border);transition:transform .12s,opacity .12s;margin-top:10px}
+.btn:active{transform:scale(.98)}
+.btn.primary{background:linear-gradient(135deg,var(--accent),var(--accent-dark));
+  color:#fff;border:none;box-shadow:0 6px 16px rgba(184,95,40,.22)}
+.btn.danger{background:var(--danger-soft);color:var(--danger);border-color:#F0C9C6}
+.btn.ghost{background:transparent;border-color:transparent;color:var(--muted)}
+.btn.yandex{background:#FC3F1D;color:#fff;border:none}
+
 .file{display:block;text-align:center;position:relative}
-.row{display:flex;justify-content:space-between;align-items:center;gap:10px;
-  margin-bottom:10px;font-size:14px}
-.row input,.row select{max-width:55%}
-.field{display:block;font-size:14px;color:var(--muted);margin-bottom:12px}
-.field input,.field select{margin-top:6px}
 #preview:empty{display:none}
-.batch-item{display:flex;align-items:flex-start;gap:10px;padding:10px 0;
-  border-bottom:1px solid #232833}
-.batch-item:last-child{border-bottom:none}
-.batch-item input[type=checkbox]{width:20px;height:20px;margin-top:2px;flex:0 0 auto;accent-color:#6ee7b7}
-.badge{display:inline-block;font-size:10px;padding:2px 7px;border-radius:99px;
-  background:rgba(110,231,183,.15);color:var(--accent);margin-left:6px;vertical-align:middle}
-.warn{background:rgba(251,191,36,.12);border:1px solid rgba(251,191,36,.35);
-  color:var(--warn);border-radius:14px;padding:10px 12px;font-size:13px;margin-bottom:10px}
-.cat-add{background:var(--card);border:1px dashed #2c3240;border-radius:14px;padding:12px;margin:14px 0}
-.del-btn{background:rgba(248,113,113,.15);color:var(--danger);border:none;
-  width:36px;height:36px;border-radius:10px;cursor:pointer;font-size:16px;flex:0 0 auto}
-.status-ok{color:var(--accent);font-size:12px}
+
+.batch-item{display:flex;align-items:flex-start;gap:10px;padding:12px;
+  background:var(--card);border:1.5px solid var(--border);border-radius:16px;margin-bottom:8px}
+.batch-item input[type=checkbox]{width:22px;height:22px;margin-top:2px;flex:0 0 auto;
+  accent-color:var(--accent)}
+.status-ok{color:var(--ok);background:var(--ok-soft);border:1px solid #C9E2D1;
+  border-radius:12px;padding:9px 12px;font-size:13px;font-weight:600;margin-bottom:12px}
+.warn{background:var(--warn-soft);border:1px solid #EED09A;color:var(--warn);
+  border-radius:14px;padding:11px 13px;font-size:13px;margin-bottom:12px}
+
+/* Карточка категории в настройках */
+.cat-edit-card{background:var(--card);border:1.5px solid var(--border);
+  border-radius:16px;padding:12px 14px;margin-bottom:10px}
+.cat-edit-top{display:flex;justify-content:space-between;align-items:center;margin-bottom:8px}
+.cat-edit-name{font-weight:700;font-size:15px}
+.del-btn{background:var(--danger-soft);color:var(--danger);border:none;
+  width:36px;height:36px;border-radius:10px;cursor:pointer;font-size:15px;flex:0 0 auto}
+.cat-limit-row{display:flex;align-items:center;gap:8px}
+.cat-limit-row label{font-size:12px;color:var(--muted);flex:0 0 auto;font-weight:600}
+.cat-limit-row input{flex:1;background:#fff;border:1.5px solid var(--border-strong);
+  border-radius:11px;padding:10px 12px;font-size:15px;color:var(--text);outline:none}
+.cat-limit-row input:focus{border-color:var(--accent);box-shadow:0 0 0 3px var(--accent-soft)}
+
+/* Экран входа */
+.auth-wrap{min-height:78vh;display:grid;place-items:center;padding:10px}
+.auth-card{width:100%;max-width:400px;background:var(--card);border:1px solid var(--border);
+  border-radius:26px;padding:24px 20px;box-shadow:var(--shadow)}
+.auth-title{font-size:24px;font-weight:800;text-align:center;margin-bottom:6px}
+.auth-sub{text-align:center;color:var(--muted);font-size:13px;margin-bottom:18px}
+.auth-err{background:var(--danger-soft);color:var(--danger);border:1px solid #F0C9C6;
+  border-radius:12px;padding:10px 12px;font-size:13px;margin-bottom:10px;display:none}
+.sync-status{font-size:12px;color:var(--muted);text-align:center;margin-top:6px}
 </style>
 </head>
 <body>
 
-<header>
-  <div class="brand">💰 Бюджет</div>
-  <button class="icon-btn" id="btnSettings">⚙️</button>
-</header>
+<!-- ЭКРАН ВХОДА -->
+<div id="authScreen" class="auth-wrap" hidden>
+  <div class="auth-card">
+    <div class="auth-title">💰 Бюджет</div>
+    <div class="auth-sub">Учёт расходов с ИИ-распознаванием скриншотов</div>
 
-<section class="card hero" id="hero"></section>
-<section class="card"><h3>Категории</h3><div id="cats"></div></section>
-<section class="card"><h3>Последние траты <span class="muted small" style="font-weight:400">— нажмите для редактирования</span></h3><div id="txs"></div></section>
+    <div class="tabs">
+      <button class="tab active" id="tabLogin">Войти</button>
+      <button class="tab" id="tabReg">Регистрация</button>
+    </div>
 
-<button class="fab" id="fab">＋</button>
-<div class="backdrop" id="backdrop"></div>
-<div class="sheet" id="sheet">
-  <div class="sheet-handle"></div>
-  <div id="sheetBody"></div>
+    <div class="auth-err" id="authErr"></div>
+
+    <div class="form-field">
+      <label class="lbl" for="authEmail">Почта</label>
+      <input id="authEmail" type="email" placeholder="you@example.com" autocomplete="email">
+    </div>
+    <div class="form-field">
+      <label class="lbl" for="authPass">Пароль</label>
+      <input id="authPass" type="password" placeholder="Минимум 4 символа" autocomplete="current-password">
+    </div>
+
+    <button class="btn primary" id="authSubmit">Войти</button>
+    <button class="btn yandex" id="btnYandex" style="display:none;margin-top:10px">Войти через Яндекс</button>
+  </div>
+</div>
+
+<!-- ОСНОВНОЕ ПРИЛОЖЕНИЕ -->
+<div id="app" hidden>
+  <header>
+    <div class="brand">💰 Бюджет</div>
+    <div class="header-right">
+      <div class="user-pill" id="userPill"></div>
+      <button class="icon-btn" id="btnSettings" title="Настройки">⚙️</button>
+    </div>
+  </header>
+
+  <section class="card hero" id="hero"></section>
+  <section class="card"><h3>Категории</h3><div id="cats"></div></section>
+  <section class="card"><h3>Последние траты <span class="muted small" style="font-weight:500">— нажмите для редактирования</span></h3><div id="txs"></div></section>
+
+  <button class="fab" id="fab">＋</button>
+  <div class="backdrop" id="backdrop"></div>
+  <div class="sheet" id="sheet">
+    <div class="sheet-handle"></div>
+    <div id="sheetBody"></div>
+  </div>
 </div>
 
 <script>
-/* ================= STORAGE ================= */
+/* ================= STORAGE & SYNC ================= */
 const KEY='budget_v1';
 const DEFAULT_CATS=[
  {id:'food',name:'Продукты',icon:'🛒',limit:0,kw:['продукт','пятёрочка','пятерочка','магнит','лента','перекрёсток','ашан','вкусвилл','самокат','дикси','светофор']},
@@ -125,15 +223,48 @@ const DEFAULT_CATS=[
  {id:'shop',name:'Покупки',icon:'🛍️',limit:0,kw:['одежда','кроссовки','техника','озон','wildberries','вайлдберриз','маркет']},
  {id:'other',name:'Прочее',icon:'📦',limit:0,kw:[]}
 ];
-let state=null;
-try{ state=JSON.parse(localStorage.getItem(KEY)); }catch(e){}
-if(!state){ state={income:0,cats:DEFAULT_CATS.map(c=>({...c,kw:[...c.kw]})),tx:[],onboarded:false}; }
-if(!state.cats||!state.cats.length) state.cats=DEFAULT_CATS.map(c=>({...c,kw:[...c.kw]}));
-if(!state.tx) state.tx=[];
-if(state.gcKey===undefined) state.gcKey='';
-if(!state.gcModel) state.gcModel='GigaChat-2-Max';
-if(state.gcProxy===undefined) state.gcProxy='';
-const save=()=>localStorage.setItem(KEY,JSON.stringify(state));
+
+function defaultState(){
+  return {income:0, cats:DEFAULT_CATS.map(c=>({...c,kw:[...c.kw]})), tx:[], onboarded:false};
+}
+function normalizeState(s){
+  if(!s || typeof s!=='object') return defaultState();
+  if(!Array.isArray(s.cats) || !s.cats.length) s.cats=DEFAULT_CATS.map(c=>({...c,kw:[...c.kw]}));
+  if(!Array.isArray(s.tx)) s.tx=[];
+  if(typeof s.income!=='number') s.income=num(s.income);
+  return s;
+}
+
+let state = defaultState();
+let currentUser = null;
+let syncTimer = null;
+
+function loadLocal(){
+  try{
+    const raw=JSON.parse(localStorage.getItem(KEY));
+    if(raw) return normalizeState(raw);
+  }catch(e){}
+  return defaultState();
+}
+function saveLocal(){ localStorage.setItem(KEY, JSON.stringify(state)); }
+
+function save(){
+  saveLocal();
+  clearTimeout(syncTimer);
+  syncTimer=setTimeout(syncState, 350);
+}
+
+async function syncState(){
+  if(!currentUser) return;
+  try{
+    await fetch('/api/state',{
+      method:'PUT',
+      headers:{'Content-Type':'application/json'},
+      credentials:'same-origin',
+      body:JSON.stringify({state})
+    });
+  }catch(e){}
+}
 
 /* ================= HELPERS ================= */
 const $=s=>document.querySelector(s);
@@ -236,30 +367,14 @@ function loadScript(src){
   });
 }
 
-/* ================= GIGACHAT ================= */
-function getProxyBase(){
-  const p=(state.gcProxy||'').trim().replace(/\/+$/,'');
-  if(p && !p.includes('localhost') && !p.includes('trycloudflare')) return p;
-  if(location.protocol.startsWith('http') && !location.hostname.endsWith('github.io')){
-    return location.origin;
-  }
-  return p;
-}
+/* ================= GIGACHAT (без полей ввода у пользователя) ================= */
 async function gigachatParseImage(base64, mimeType){
-  const proxyBase=getProxyBase();
-  if(!proxyBase) throw new Error('Приложение открыто не с сервера Layero (нет прокси)');
-  const key=(state.gcKey||'').trim() || 'env';
-  const model=(state.gcModel||'').trim() || 'GigaChat-2-Max';
-  const url=proxyBase+'/api/gigachat';
   let r;
   try{
-    r=await fetch(url,{
+    r=await fetch('/api/gigachat',{
       method:'POST',
-      headers:{
-        'Content-Type':'application/json',
-        'x-giga-key':key,
-        'x-giga-model':model
-      },
+      headers:{'Content-Type':'application/json'},
+      credentials:'same-origin',
       body:JSON.stringify({
         base64, mimeType,
         cats: state.cats.map(c=>({id:c.id,name:c.name,kw:c.kw||[]}))
@@ -272,7 +387,7 @@ async function gigachatParseImage(base64, mimeType){
   let data;
   try{ data=JSON.parse(text); }
   catch(e){
-    throw new Error('Сервер вернул не JSON (HTTP '+r.status+'). Layero не запустил node server.mjs?');
+    throw new Error('Сервер вернул не JSON (HTTP '+r.status+')');
   }
   if(!r.ok) throw new Error(data.error||('HTTP '+r.status));
   return data.transactions||[];
@@ -311,7 +426,6 @@ async function handleFile(file){
     out.textContent='⚠️ GigaChat: '+err.message+' — пробую локальный OCR…';
   }
 
-  /* QR ФНС */
   await loadScript('https://cdn.jsdelivr.net/npm/jsqr@1.4.0/dist/jsQR.js');
   const ctx=compressed.canvas.getContext('2d');
   const id=ctx.getImageData(0,0,compressed.canvas.width,compressed.canvas.height);
@@ -325,7 +439,6 @@ async function handleFile(file){
     }
   }
 
-  /* Tesseract OCR */
   out.textContent='OCR (Tesseract)…';
   await loadScript('https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js');
   const r=await Tesseract.recognize(compressed.canvas,'rus+eng',{logger:m=>{
@@ -359,18 +472,21 @@ function openAdd(){
       <button class="tab" data-t="photo">🖼️ Скрин</button>
     </div>
     <div id="tab-text" class="tabpane">
-      <textarea id="txt" rows="2" placeholder="кофе 250 · такси 600 · пятёрочка 1200"></textarea>
+      <div class="form-field">
+        <label class="lbl">Что купили и за сколько</label>
+        <textarea id="txt" rows="2" placeholder="кофе 250 · такси 600 · пятёрочка 1200"></textarea>
+      </div>
       <button class="btn primary" id="parseTextBtn">Распознать</button>
     </div>
     <div id="tab-voice" class="tabpane" hidden>
       <button class="btn primary" id="mic">🎤 Скажи трату</button>
-      <p class="muted small" id="voiceOut">Например: «кофе двести пятьдесят рублей»</p>
+      <p class="muted small" id="voiceOut" style="margin-top:10px">Например: «кофе двести пятьдесят рублей»</p>
     </div>
     <div id="tab-photo" class="tabpane" hidden>
       <label class="btn primary file">📎 Выбрать скриншот
         <input type="file" id="file" accept="image/*" hidden>
       </label>
-      <p class="muted small" id="photoOut">Скриншот истории операций → GigaChat сам найдёт все списания</p>
+      <p class="muted small" id="photoOut" style="margin-top:10px">Скриншот истории операций → ИИ сам найдёт все списания</p>
     </div>
     <div id="preview"></div>
   `);
@@ -396,22 +512,30 @@ function showPreview(p){
   const el=$('#preview');
   const warnHtml=p._aiError
     ? `<div class="warn">⚠️ ИИ недоступен: ${esc(p._aiError)}<br>Сумма и категория взяты из локального OCR — проверь вручную.</div>`
-    : (p._aiOk ? `<div class="status-ok">✓ Распознано GigaChat</div>` : '');
+    : (p._aiOk ? `<div class="status-ok">✓ Распознано ИИ</div>` : '');
 
   el.innerHTML=`
     <div class="card inner">
       ${warnHtml}
-      <div class="row"><span>Сумма</span>
-        <input type="number" id="pAmount" inputmode="decimal" step="any" value="${p.amount??''}"></div>
-      <div class="row"><span>Категория</span>
+      <div class="form-field">
+        <label class="lbl" for="pAmount">Сумма, ₽</label>
+        <input type="number" id="pAmount" inputmode="decimal" step="any" placeholder="0" value="${p.amount??''}">
+      </div>
+      <div class="form-field">
+        <label class="lbl" for="pCat">Категория</label>
         <select id="pCat">${state.cats.map(c=>
           `<option value="${c.id}" ${c.id===catId?'selected':''}>${c.icon} ${esc(c.name)}</option>`).join('')}
-        </select></div>
-      <div class="row"><span>Магазин</span>
-        <input id="pMerchant" value="${esc(p.merchant||'')}"></div>
-      <div class="row"><span>Заметка</span>
-        <input id="pNote" value="${esc(p.note||'')}"></div>
-      <button class="btn primary" id="pSave">Сохранить</button>
+        </select>
+      </div>
+      <div class="form-field">
+        <label class="lbl" for="pMerchant">Магазин / место</label>
+        <input id="pMerchant" placeholder="Например: Пятёрочка" value="${esc(p.merchant||'')}">
+      </div>
+      <div class="form-field">
+        <label class="lbl" for="pNote">Заметка</label>
+        <input id="pNote" placeholder="Кратко о покупке" value="${esc(p.note||'')}">
+      </div>
+      <button class="btn primary" id="pSave">Сохранить трату</button>
     </div>`;
   if(p.amount==null) $('#pAmount').focus();
   $('#pSave').onclick=()=>{
@@ -444,14 +568,14 @@ function renderBatchPreview(){
   const total=chosen.reduce((s,t)=>s+t.amount,0);
   el.innerHTML=`
     <div class="card inner">
-      <div class="status-ok" style="margin-bottom:8px">✓ GigaChat нашёл операций: ${batchParsed.length}</div>
+      <div class="status-ok">✓ Найдено операций: ${batchParsed.length}</div>
       <div id="batchItems">
         ${batchParsed.map((t,i)=>{
           const cat=state.cats.find(c=>c.id===t.catId)||{icon:'📦',name:'Прочее'};
           return `<div class="batch-item">
             <input type="checkbox" ${t._checked?'checked':''} data-i="${i}">
             <div style="flex:1;min-width:0">
-              <div style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(t.merchant||t.note||cat.name)}</div>
+              <div style="font-weight:700;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(t.merchant||t.note||cat.name)}</div>
               <div class="muted small">${cat.icon} ${esc(cat.name)}${t.date?' · '+t.date:''}</div>
             </div>
             <div class="amt">−${fmt(t.amount)}</div>
@@ -506,20 +630,30 @@ function openEdit(txId){
   if(!t) return;
   openSheet(`
     <h2>Редактировать трату</h2>
-    <label class="field">Сумма
-      <input type="number" id="eAmount" inputmode="decimal" step="any" value="${t.amount}"></label>
-    <label class="field">Категория
+    <div class="form-field">
+      <label class="lbl" for="eAmount">Сумма, ₽</label>
+      <input type="number" id="eAmount" inputmode="decimal" step="any" value="${t.amount}">
+    </div>
+    <div class="form-field">
+      <label class="lbl" for="eCat">Категория</label>
       <select id="eCat">${state.cats.map(c=>
         `<option value="${c.id}" ${c.id===t.catId?'selected':''}>${c.icon} ${esc(c.name)}</option>`).join('')}
-      </select></label>
-    <label class="field">Магазин
-      <input id="eMerchant" value="${esc(t.merchant||'')}"></label>
-    <label class="field">Заметка
-      <input id="eNote" value="${esc(t.note||'')}"></label>
-    <label class="field">Дата
-      <input type="date" id="eDate" value="${t.date.slice(0,10)}"></label>
-    <button class="btn primary" id="eSave">Сохранить</button>
-    <button class="btn danger" id="eDelete">Удалить</button>
+      </select>
+    </div>
+    <div class="form-field">
+      <label class="lbl" for="eMerchant">Магазин / место</label>
+      <input id="eMerchant" value="${esc(t.merchant||'')}">
+    </div>
+    <div class="form-field">
+      <label class="lbl" for="eNote">Заметка</label>
+      <input id="eNote" value="${esc(t.note||'')}">
+    </div>
+    <div class="form-field">
+      <label class="lbl" for="eDate">Дата</label>
+      <input type="date" id="eDate" value="${t.date.slice(0,10)}">
+    </div>
+    <button class="btn primary" id="eSave">Сохранить изменения</button>
+    <button class="btn danger" id="eDelete">Удалить трату</button>
   `);
   $('#eSave').onclick=()=>{
     const a=parseFloat($('#eAmount').value);
@@ -539,12 +673,9 @@ function openEdit(txId){
   };
 }
 
-/* ================= НАСТРОЙКИ ================= */
+/* ================= НАСТРОЙКИ (без блока GigaChat/API) ================= */
 function collectSettingsForm(){
   if($('#sIncome')) state.income=num($('#sIncome').value);
-  if($('#sGcKey')) state.gcKey=$('#sGcKey').value.trim();
-  if($('#sGcModel')) state.gcModel=$('#sGcModel').value.trim()||'GigaChat-2-Max';
-  if($('#sGcProxy')) state.gcProxy=$('#sGcProxy').value.trim();
   document.querySelectorAll('#sCats input[data-cat]').forEach(inp=>{
     const c=state.cats.find(x=>x.id===inp.dataset.cat);
     if(c) c.limit=num(inp.value);
@@ -553,50 +684,57 @@ function collectSettingsForm(){
 }
 
 function openSettings(){
-  const autoProxy=location.protocol.startsWith('http') && !location.hostname.endsWith('github.io')
-    ? location.origin : '';
   openSheet(`
     <h2>Настройки</h2>
-    <label class="field">Доход / лимит на месяц, ₽
-      <input type="number" id="sIncome" inputmode="decimal" value="${state.income||''}"></label>
 
-    <h3 style="margin-top:18px">🤖 GigaChat API (через Layero)</h3>
-    <label class="field">Authorization Key (можно оставить пустым — берётся из Layero)
-      <input id="sGcKey" placeholder="env" value="${esc(state.gcKey||'')}"></label>
-    <label class="field">Модель
-      <input id="sGcModel" value="${esc(state.gcModel||'GigaChat-2-Max')}"></label>
-    <label class="field">Прокси URL (авто, если пусто)
-      <input id="sGcProxy" placeholder="${esc(autoProxy||'https://budget-pwa.layero.app')}" value="${esc(state.gcProxy||'')}"></label>
-    <p class="muted small" style="margin:-6px 0 14px">
-      Если приложение открыто на домене Layero — поля выше можно вообще не трогать: запросы сами идут на <code>/api/gigachat</code> того же сервера, а ключ берётся из переменной окружения <code>GIGACHAT_AUTH_KEY</code>.
-    </p>
+    <div class="form-field">
+      <label class="lbl" for="sIncome">Доход / лимит на месяц, ₽</label>
+      <input type="number" id="sIncome" inputmode="decimal" placeholder="Например, 80000" value="${state.income||''}">
+    </div>
 
-    <h3>Лимиты по категориям</h3>
+    <h3 style="margin-top:16px">Добавить свою категорию</h3>
+    <div class="card inner" style="margin:0 0 16px;padding:14px">
+      <div class="form-field" style="margin-bottom:10px">
+        <label class="lbl" for="newCatName">Название категории</label>
+        <input id="newCatName" placeholder="Например: Авто">
+      </div>
+      <div style="display:flex;gap:10px;margin-bottom:10px">
+        <div class="form-field" style="flex:0 0 96px;margin:0">
+          <label class="lbl" for="newCatIcon">Иконка</label>
+          <input id="newCatIcon" placeholder="🚗" value="📦" style="text-align:center">
+        </div>
+        <div class="form-field" style="flex:1;margin:0">
+          <label class="lbl" for="newCatLimit">Лимит, ₽</label>
+          <input id="newCatLimit" type="number" inputmode="decimal" placeholder="Без лимита">
+        </div>
+      </div>
+      <div class="form-field" style="margin-bottom:10px">
+        <label class="lbl" for="newCatKw">Слова для распознавания</label>
+        <input id="newCatKw" placeholder="бензин, мойка, шиномонтаж">
+        <div class="hint">Через запятую — по ним ИИ и текст будут относить траты сюда</div>
+      </div>
+      <button class="btn primary" id="addCat">+ Добавить категорию</button>
+    </div>
+
+    <h3>Категории и лимиты</h3>
     <div id="sCats">${state.cats.map(c=>`
-      <div class="row">
-        <span style="flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis">${c.icon} ${esc(c.name)}</span>
-        <input type="number" data-cat="${c.id}" inputmode="decimal"
-          placeholder="без лимита" value="${c.limit||''}" style="max-width:110px">
-        <button class="del-btn" data-del="${c.id}" title="Удалить">✕</button>
+      <div class="cat-edit-card" data-row="${c.id}">
+        <div class="cat-edit-top">
+          <span class="cat-edit-name">${c.icon} ${esc(c.name)}</span>
+          <button class="del-btn" data-del="${c.id}" title="Удалить">✕</button>
+        </div>
+        <div class="cat-limit-row">
+          <label>Лимит, ₽</label>
+          <input type="number" data-cat="${c.id}" inputmode="decimal"
+            placeholder="Без лимита" value="${c.limit||''}">
+        </div>
       </div>`).join('')}
     </div>
 
-    <div class="cat-add">
-      <div class="muted small" style="margin-bottom:8px">Новая категория</div>
-      <div class="row">
-        <input id="newCatName" placeholder="Название (напр. Авто)">
-        <input id="newCatIcon" placeholder="🚗" style="max-width:80px" value="📦">
-      </div>
-      <div class="row">
-        <input id="newCatKw" placeholder="Слова: бензин, мойка, шиномонтаж">
-        <input id="newCatLimit" type="number" placeholder="лимит ₽" style="max-width:110px">
-      </div>
-      <button class="btn" id="addCat">+ Добавить категорию</button>
-    </div>
-
-    <button class="btn primary" id="saveSettings">Сохранить</button>
+    <button class="btn primary" id="saveSettings" style="margin-top:16px">Сохранить настройки</button>
     <button class="btn" id="exportCsv">📤 Экспорт CSV</button>
-    <button class="btn danger" id="reset">Сбросить все данные</button>
+    <button class="btn danger" id="logoutBtn">Выйти из аккаунта</button>
+    <button class="btn danger" id="reset">Сбросить все траты</button>
   `);
 
   document.querySelectorAll('#sCats [data-del]').forEach(btn=>btn.onclick=()=>{
@@ -617,11 +755,14 @@ function openSettings(){
     const limit=num($('#newCatLimit').value);
     const kwRaw=$('#newCatKw').value.trim();
     const kw=[name.toLowerCase(), ...kwRaw.toLowerCase().split(/[,;]+/).map(s=>s.trim()).filter(Boolean)];
-    state.cats.push({id:'c'+Date.now(), name, icon, limit, kw:[...new Set(kw)]});
+    const newId='c'+Date.now();
+    state.cats.push({id:newId, name, icon, limit, kw:[...new Set(kw)]});
     save();
     openSettings();
-    const list=$('#sCats');
-    if(list) list.scrollIntoView({behavior:'smooth', block:'center'});
+    setTimeout(()=>{
+      const row=document.querySelector(`[data-row="${newId}"]`);
+      if(row) row.scrollIntoView({behavior:'smooth', block:'center'});
+    }, 60);
   };
 
   $('#saveSettings').onclick=()=>{
@@ -629,9 +770,11 @@ function openSettings(){
     closeSheet(); renderAll();
   };
   $('#exportCsv').onclick=exportCsv;
+  $('#logoutBtn').onclick=doLogout;
   $('#reset').onclick=()=>{
-    if(confirm('Удалить все траты и настройки?')){
-      localStorage.removeItem(KEY); location.reload();
+    if(confirm('Удалить все траты и категории?')){
+      state=defaultState();
+      save(); closeSheet(); renderAll();
     }
   };
 }
@@ -669,7 +812,7 @@ function renderAll(){
     <div class="muted">${state.income
       ? `Доход ${fmt(state.income)} · Потрачено ${fmt(spent)}`
       : 'Укажи доход в настройках ⚙️'}</div>
-    <div class="muted small">${remain>0
+    <div class="muted small" style="margin-top:4px">${remain>0
       ? `Можно тратить ${fmt(perDay)}/день (${left} дн.)`
       : 'Бюджет превышен'}</div>
     <div class="bar"><i style="width:${state.income?Math.min(100,spent/state.income*100):0}%"></i></div>`;
@@ -682,7 +825,7 @@ function renderAll(){
     const over=c.limit&&s>c.limit;
     return `<div class="cat">
       <div class="cat-head"><span>${c.icon} ${esc(c.name)}</span>
-        <span class="muted">${fmt(s)}${c.limit?' / '+fmt(c.limit):''}</span></div>
+        <span class="muted" style="font-weight:600">${fmt(s)}${c.limit?' / '+fmt(c.limit):''}</span></div>
       <div class="bar"><i style="width:${pct}%;${over?'background:var(--danger)':''}"></i></div>
     </div>`;
   }).join('');
@@ -691,25 +834,126 @@ function renderAll(){
   $('#txs').innerHTML=list.length?list.map(t=>{
     const c=state.cats.find(x=>x.id===t.catId)||{icon:'❔',name:'Прочее'};
     const d=new Date(t.date);
-    const badge=(t.src==='gigachat'||t.src==='gemini')?'<span class="badge">AI</span>':'';
+    const badge=(t.src==='gigachat'||t.src==='gemini')?'<span class="badge">ИИ</span>':'';
     return `<div class="tx" data-txid="${t.id}">
       <div style="min-width:0;flex:1">
-        <div style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${c.icon} ${esc(t.merchant||t.note||c.name)}${badge}</div>
+        <div style="font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${c.icon} ${esc(t.merchant||t.note||c.name)}${badge}</div>
         <div class="muted small">${d.toLocaleDateString('ru-RU',{day:'numeric',month:'short'})} · ${esc(c.name)}</div>
       </div>
       <div class="amt">−${fmt(t.amount)}</div></div>`;
   }).join(''):'<div class="muted">Пока пусто</div>';
 }
 
-/* ================= INIT ================= */
+/* ================= АВТОРИЗАЦИЯ ================= */
+let authMode='login';
+let serverConfig={yandexAuth:false};
+
+function showAuthError(msg){
+  const el=$('#authErr');
+  el.textContent=msg;
+  el.style.display='block';
+}
+function hideAuthError(){
+  $('#authErr').style.display='none';
+}
+
+async function submitAuth(){
+  hideAuthError();
+  const email=$('#authEmail').value.trim();
+  const password=$('#authPass').value;
+  if(!email || !email.includes('@')) return showAuthError('Укажите корректную почту');
+  if(!password || password.length<4) return showAuthError('Пароль минимум 4 символа');
+
+  const url = authMode==='login' ? '/api/auth/login' : '/api/auth/register';
+  try{
+    const r=await fetch(url,{
+      method:'POST',
+      headers:{'Content-Type':'application/json'},
+      credentials:'same-origin',
+      body:JSON.stringify({email,password})
+    });
+    const data=await r.json();
+    if(!r.ok) return showAuthError(data.error||'Ошибка входа');
+
+    currentUser=data.user;
+    const localBefore=loadLocal();
+    state=normalizeState(data.state);
+
+    // Если на сервере пусто, а на устройстве есть старые траты — переносим их
+    if((!state.tx || !state.tx.length) && localBefore.tx && localBefore.tx.length){
+      state=localBefore;
+      await syncState();
+    }
+
+    enterApp();
+  }catch(e){
+    showAuthError('Нет соединения с сервером: '+e.message);
+  }
+}
+
+async function doLogout(){
+  try{ await fetch('/api/auth/logout',{method:'POST',credentials:'same-origin'}); }catch(e){}
+  currentUser=null;
+  $('#app').hidden=true;
+  $('#authScreen').hidden=false;
+}
+
+function enterApp(){
+  $('#authScreen').hidden=true;
+  $('#app').hidden=false;
+  $('#userPill').textContent=currentUser?.email||'';
+  renderAll();
+}
+
+async function init(){
+  try{
+    const cr=await fetch('/api/config');
+    if(cr.ok) serverConfig=await cr.json();
+  }catch(e){}
+
+  try{
+    const r=await fetch('/api/auth/me',{credentials:'same-origin'});
+    if(r.ok){
+      const data=await r.json();
+      currentUser=data.user;
+      state=normalizeState(data.state);
+      enterApp();
+      return;
+    }
+  }catch(e){}
+
+  // Не авторизованы
+  $('#authScreen').hidden=false;
+  if(serverConfig.yandexAuth) $('#btnYandex').style.display='block';
+}
+
+$('#tabLogin').onclick=()=>{
+  authMode='login';
+  $('#tabLogin').classList.add('active');
+  $('#tabReg').classList.remove('active');
+  $('#authSubmit').textContent='Войти';
+  hideAuthError();
+};
+$('#tabReg').onclick=()=>{
+  authMode='register';
+  $('#tabReg').classList.add('active');
+  $('#tabLogin').classList.remove('active');
+  $('#authSubmit').textContent='Создать аккаунт';
+  hideAuthError();
+};
+$('#authSubmit').onclick=submitAuth;
+$('#authPass').onkeydown=e=>{ if(e.key==='Enter') submitAuth(); };
+$('#btnYandex').onclick=()=>{ location.href='/api/auth/yandex'; };
+
+/* ================= INIT APP ================= */
 $('#fab').onclick=openAdd;
 $('#btnSettings').onclick=openSettings;
 $('#txs').onclick=e=>{
   const el=e.target.closest('[data-txid]');
   if(el) openEdit(el.dataset.txid);
 };
-renderAll();
-if(!state.income && !state.onboarded){ state.onboarded=true; save(); openSettings(); }
+
+init();
 if('serviceWorker' in navigator) navigator.serviceWorker.register('./sw.js');
 </script>
 </body>
