@@ -264,7 +264,41 @@ async function syncState(){
 
 const $=s=>document.querySelector(s);
 const fmt=n=>new Intl.NumberFormat('ru-RU',{maximumFractionDigits:0}).format(Math.round(n))+' ₽';
-const num=s=>parseFloat(String(s).replace(/\s/g,'').replace(',','.'))||0;
+
+function parseNum(raw){
+  let s = String(raw ?? '').replace(/[\s\u00a0]/g, '').trim();
+  if(!s) return 0;
+  const lastComma = s.lastIndexOf(',');
+  const lastDot = s.lastIndexOf('.');
+  if(lastComma > -1 && lastDot > -1){
+    if(lastComma > lastDot){
+      s = s.replace(/\./g, '').replace(',', '.');
+    }else{
+      s = s.replace(/,/g, '');
+    }
+  }else if(lastDot > -1){
+    const parts = s.split('.');
+    const lastPart = parts[parts.length - 1];
+    if(parts.length > 1 && lastPart.length === 3 && parts.slice(1).every(p => p.length === 3)){
+      s = parts.join('');
+    }else if(parts.length > 2 && lastPart.length <= 2 && parts.slice(1, -1).every(p => p.length === 3)){
+      s = parts.slice(0, -1).join('') + '.' + lastPart;
+    }
+  }else if(lastComma > -1){
+    const parts = s.split(',');
+    const lastPart = parts[parts.length - 1];
+    if(parts.length > 1 && lastPart.length === 3 && parts.slice(1).every(p => p.length === 3)){
+      s = parts.join('');
+    }else if(parts.length > 2 && lastPart.length <= 2 && parts.slice(1, -1).every(p => p.length === 3)){
+      s = parts.slice(0, -1).join('') + '.' + lastPart;
+    }else{
+      s = s.replace(',', '.');
+    }
+  }
+  return parseFloat(s) || 0;
+}
+const num = parseNum;
+
 const esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const uid=()=>crypto.randomUUID?crypto.randomUUID():String(Date.now()+Math.random());
 
@@ -331,8 +365,9 @@ function cleanItemText(s){
 function findAmounts(text){
   const t = String(text||'').toLowerCase().replace(/\u00a0/g,' ');
   const matches = [];
-  for (const m of t.matchAll(/\d+(?:[.,]\d{1,2})?/g)) {
-    const val = num(m[0]);
+  const numRe = /\d+(?:[ \u00a0]\d{3})+(?:[.,]\d{1,2})?|\d+(?:[.,]\d{3})+(?:[.,]\d{1,2})?|\d+(?:[.,]\d{1,2})?/g;
+  for (const m of t.matchAll(numRe)) {
+    const val = parseNum(m[0]);
     if (val > 0) matches.push({amount: val, start: m.index, end: m.index + m[0].length});
   }
   const tokens = [];
@@ -553,7 +588,7 @@ function openAdd(){
     </div>
     <div id="tab-voice" class="tabpane" hidden>
       <button class="btn primary" id="mic" type="button">🎤 Скажи трату</button>
-      <p class="muted small" id="voiceOut" style="margin-top:10px">Например: «кфс 600 такси 700 автобус 47»</p>
+      <p class="muted small" id="voiceOut" style="margin-top:10px">Например: «такси тысяча двести»</p>
     </div>
     <div id="tab-photo" class="tabpane" hidden>
       <label class="btn primary file">📎 Выбрать скриншот
@@ -687,7 +722,6 @@ function startVoice(){
     out.textContent='Голос не поддерживается в этом браузере. Работает в Chrome/Edge/Android.';
     return;
   }
-  // Если уже слушаем — останавливаем
   if(activeRec){
     stopVoice();
     out.textContent='Остановлено. Нажми ещё раз, чтобы сказать.';
@@ -763,7 +797,6 @@ function startVoice(){
     if(finalText){
       applyText(finalText);
     }else if(lastInterim){
-      // Если браузер не прислал финальный результат, используем промежуточный
       applyText(lastInterim);
     }else if(!parsed && out.textContent==='Слушаю… говори'){
       out.textContent='Ничего не услышал. Нажми и попробуй ещё раз.';
@@ -1004,7 +1037,6 @@ function renderStats(){
     ? `Месяцев: ${months.length} · В среднем: ${fmt(total/months.length)}`
     : 'Пока нет данных';
 
-  // Категории за выбранный период
   const monthSet=new Set(months);
   const byCat={};
   state.tx.forEach(t=>{
@@ -1021,7 +1053,6 @@ function renderStats(){
     </div>`;
   }).join('') : '<div class="muted">Нет трат за этот период</div>';
 
-  // График
   const canvas=$('#monthlyChart');
   if(!canvas || !window.Chart) return;
   if(statsChart){ statsChart.destroy(); statsChart=null; }
