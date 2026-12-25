@@ -1,0 +1,716 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#0f1115">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<title>Бюджет</title>
+<link rel="manifest" href="./manifest.webmanifest">
+<link rel="icon" href="./icon.svg">
+<style>
+:root{
+  --bg:#0f1115; --card:#171a21; --card2:#1e222b; --text:#e8eaef; --muted:#8b93a7;
+  --accent:#6ee7b7; --accent2:#38bdf8; --danger:#f87171; --warn:#fbbf24; --radius:18px;
+}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;background:var(--bg);color:var(--text);
+  font-family:system-ui,-apple-system,'Segoe UI',Roboto,sans-serif}
+body{padding:14px 14px 110px;max-width:720px;margin:0 auto}
+h2,h3{margin:0 0 12px}
+h2{font-size:19px}h3{font-size:15px;color:var(--muted);font-weight:600}
+.muted{color:var(--muted)}
+.small{font-size:12px}
+.card{background:var(--card);border-radius:var(--radius);padding:16px;margin-bottom:14px;
+  animation:pop .35s cubic-bezier(.2,.9,.2,1)}
+.card.inner{background:var(--card2);margin:12px 0 0}
+@keyframes pop{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
+header{display:flex;justify-content:space-between;align-items:center;margin-bottom:14px}
+.brand{font-size:20px;font-weight:700}
+.icon-btn{background:var(--card);border:none;color:var(--text);font-size:20px;
+  width:44px;height:44px;border-radius:14px;cursor:pointer;transition:transform .15s}
+.icon-btn:active{transform:scale(.9)}
+.hero .big{font-size:34px;font-weight:800;margin:6px 0;letter-spacing:-.5px}
+.hero .big.neg{color:var(--danger)}
+.bar{height:8px;background:#232833;border-radius:99px;overflow:hidden;margin-top:8px}
+.bar>i{display:block;height:100%;border-radius:99px;transition:width .5s ease;
+  background:linear-gradient(90deg,var(--accent),var(--accent2))}
+.cat{margin-bottom:14px}
+.cat:last-child{margin-bottom:0}
+.cat-head{display:flex;justify-content:space-between;font-size:14px}
+.tx{display:flex;justify-content:space-between;align-items:center;padding:10px 0;
+  border-bottom:1px solid #232833;font-size:14px;cursor:pointer}
+.tx:last-child{border-bottom:none}
+.tx:active{background:rgba(255,255,255,.03)}
+.amt{color:var(--danger);font-weight:700;white-space:nowrap}
+.fab{position:fixed;right:18px;bottom:18px;width:62px;height:62px;border-radius:50%;
+  border:none;font-size:30px;color:#08110d;cursor:pointer;z-index:10;
+  background:linear-gradient(135deg,var(--accent),var(--accent2));
+  box-shadow:0 10px 30px rgba(56,189,248,.35);transition:transform .15s}
+.fab:active{transform:scale(.9)}
+.backdrop{position:fixed;inset:0;background:rgba(0,0,0,.55);opacity:0;
+  pointer-events:none;transition:.25s;z-index:20}
+.backdrop.open{opacity:1;pointer-events:auto}
+.sheet{position:fixed;left:0;right:0;bottom:0;z-index:30;background:var(--card);
+  border-radius:22px 22px 0 0;padding:18px 16px 26px;max-height:88vh;overflow:auto;
+  transform:translateY(110%);transition:transform .28s cubic-bezier(.2,.9,.2,1)}
+.sheet.open{transform:translateY(0)}
+.sheet-handle{width:40px;height:4px;background:#2c3240;border-radius:9px;margin:0 auto 14px}
+.tabs{display:flex;gap:8px;margin-bottom:14px}
+.tab{flex:1;background:var(--card2);border:none;color:var(--muted);padding:11px;
+  border-radius:14px;font-size:13px;cursor:pointer;transition:.2s}
+.tab.active{background:linear-gradient(135deg,var(--accent),var(--accent2));color:#08110d;font-weight:700}
+textarea,input,select{width:100%;background:var(--card2);border:1px solid #262c38;
+  color:var(--text);border-radius:14px;padding:12px;font-size:15px;font-family:inherit;
+  outline:none;transition:border .2s}
+textarea:focus,input:focus,select:focus{border-color:var(--accent2)}
+textarea{resize:none;margin-bottom:10px}
+.btn{width:100%;border:none;border-radius:14px;padding:13px;font-size:15px;
+  font-weight:600;cursor:pointer;background:var(--card2);color:var(--text);
+  transition:transform .12s,filter .12s;margin-top:10px}
+.btn:active{transform:scale(.97)}
+.btn.primary{background:linear-gradient(135deg,var(--accent),var(--accent2));color:#08110d}
+.btn.ghost{background:transparent;color:var(--muted)}
+.btn.danger{background:rgba(248,113,113,.15);color:var(--danger)}
+.file{display:block;text-align:center;position:relative}
+.row{display:flex;justify-content:space-between;align-items:center;gap:10px;
+  margin-bottom:10px;font-size:14px}
+.row input,.row select{max-width:55%}
+.field{display:block;font-size:14px;color:var(--muted);margin-bottom:12px}
+.field input,.field select{margin-top:6px}
+#preview:empty{display:none}
+.batch-item{display:flex;align-items:flex-start;gap:10px;padding:10px 0;
+  border-bottom:1px solid #232833}
+.batch-item:last-child{border-bottom:none}
+.batch-item input[type=checkbox]{width:20px;height:20px;margin-top:2px;flex:0 0 auto;accent-color:#6ee7b7}
+.badge{display:inline-block;font-size:10px;padding:2px 7px;border-radius:99px;
+  background:rgba(110,231,183,.15);color:var(--accent);margin-left:6px;vertical-align:middle}
+.warn{background:rgba(251,191,36,.12);border:1px solid rgba(251,191,36,.35);
+  color:var(--warn);border-radius:14px;padding:10px 12px;font-size:13px;margin-bottom:10px}
+.cat-add{background:var(--card);border:1px dashed #2c3240;border-radius:14px;padding:12px;margin:14px 0}
+.del-btn{background:rgba(248,113,113,.15);color:var(--danger);border:none;
+  width:36px;height:36px;border-radius:10px;cursor:pointer;font-size:16px;flex:0 0 auto}
+.status-ok{color:var(--accent);font-size:12px}
+</style>
+</head>
+<body>
+
+<header>
+  <div class="brand">💰 Бюджет</div>
+  <button class="icon-btn" id="btnSettings">⚙️</button>
+</header>
+
+<section class="card hero" id="hero"></section>
+<section class="card"><h3>Категории</h3><div id="cats"></div></section>
+<section class="card"><h3>Последние траты <span class="muted small" style="font-weight:400">— нажмите для редактирования</span></h3><div id="txs"></div></section>
+
+<button class="fab" id="fab">＋</button>
+<div class="backdrop" id="backdrop"></div>
+<div class="sheet" id="sheet">
+  <div class="sheet-handle"></div>
+  <div id="sheetBody"></div>
+</div>
+
+<script>
+/* ================= STORAGE ================= */
+const KEY='budget_v1';
+const DEFAULT_CATS=[
+ {id:'food',name:'Продукты',icon:'🛒',limit:0,kw:['продукт','пятёрочка','пятерочка','магнит','лента','перекрёсток','ашан','вкусвилл','самокат','дикси','светофор']},
+ {id:'cafe',name:'Кафе',icon:'☕',limit:0,kw:['кофе','кафе','ресторан','макдак','kfc','бургер','обед','ужин','шаурма','пицца','бар']},
+ {id:'transport',name:'Транспорт',icon:'🚕',limit:0,kw:['такси','метро','бензин','заправка','автобус','карш','парковка','лукойл','газпромнефть']},
+ {id:'utility',name:'ЖКХ / связь',icon:'🏠',limit:0,kw:['жкх','квартплата','свет','вода','газ','интернет','связь','мтс','билайн','мегафон','теле2']},
+ {id:'health',name:'Здоровье',icon:'💊',limit:0,kw:['аптека','врач','анализ','больниц','лекарств','стоматолог']},
+ {id:'fun',name:'Развлечения',icon:'🎬',limit:0,kw:['кино','игра','подписка','спорт','зал','концерт','spotify','youtube']},
+ {id:'shop',name:'Покупки',icon:'🛍️',limit:0,kw:['одежда','кроссовки','техника','озон','wildberries','вайлдберриз','маркет']},
+ {id:'other',name:'Прочее',icon:'📦',limit:0,kw:[]}
+];
+let state=null;
+try{ state=JSON.parse(localStorage.getItem(KEY)); }catch(e){}
+if(!state){ state={income:0,cats:DEFAULT_CATS.map(c=>({...c,kw:[...c.kw]})),tx:[],onboarded:false}; }
+if(!state.cats||!state.cats.length) state.cats=DEFAULT_CATS.map(c=>({...c,kw:[...c.kw]}));
+if(!state.tx) state.tx=[];
+if(state.gcKey===undefined) state.gcKey='';
+if(!state.gcModel) state.gcModel='GigaChat-2-Max';
+if(state.gcProxy===undefined) state.gcProxy='';
+const save=()=>localStorage.setItem(KEY,JSON.stringify(state));
+
+/* ================= HELPERS ================= */
+const $=s=>document.querySelector(s);
+const fmt=n=>new Intl.NumberFormat('ru-RU',{maximumFractionDigits:0}).format(Math.round(n))+' ₽';
+const num=s=>parseFloat(String(s).replace(/\s/g,'').replace(',','.'))||0;
+const esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const uid=()=>crypto.randomUUID?crypto.randomUUID():String(Date.now()+Math.random());
+const findCat=t=>state.cats.find(c=>(c.kw||[]).some(k=>k && t.includes(k)));
+function resolveCat(category){
+  if(!category) return state.cats.find(c=>c.id==='other')||state.cats[state.cats.length-1];
+  const lc=String(category).toLowerCase().trim();
+  return state.cats.find(c=>c.id===category)
+      || state.cats.find(c=>c.name.toLowerCase()===lc)
+      || state.cats.find(c=>c.name.toLowerCase().includes(lc) || lc.includes(c.name.toLowerCase()))
+      || state.cats.find(c=>(c.kw||[]).some(k=>lc.includes(k)))
+      || state.cats.find(c=>c.id==='other')
+      || state.cats[state.cats.length-1];
+}
+
+/* ================= ПАРСЕР ТЕКСТА ================= */
+function parseText(text){
+  const t=text.toLowerCase().replace(/\u00a0/g,' ');
+  let amount=null;
+  let m=t.match(/(\d[\d\s]*(?:[.,]\d{1,2})?)\s*(?:₽|руб|р\.?|rub)/);
+  if(m) amount=num(m[1]);
+  if(!amount){
+    const nums=[...t.matchAll(/\d+(?:[.,]\d{1,2})?/g)].map(x=>num(x[0])).filter(n=>n>0);
+    if(nums.length) amount=Math.max(...nums);
+  }
+  if(!amount){
+    const rn=ruNumbers(t);
+    if(rn.length) amount=Math.max(...rn);
+  }
+  const cat=findCat(t);
+  return {amount,catId:cat&&cat.id,note:text.trim().slice(0,80),merchant:'',src:'text'};
+}
+const RU_NUMS={ноль:0,один:1,одна:1,два:2,две:2,три:3,четыре:4,пять:5,шесть:6,семь:7,
+ восемь:8,девять:9,десять:10,одиннадцать:11,двенадцать:12,тринадцать:13,четырнадцать:14,
+ пятнадцать:15,шестнадцать:16,семнадцать:17,восемнадцать:18,девятнадцать:19,двадцать:20,
+ тридцать:30,сорок:40,пятьдесят:50,шестьдесят:60,семьдесят:70,восемьдесят:80,девяносто:90,
+ сто:100,двести:200,триста:300,четыреста:400,пятьсот:500,шестьсот:600,семьсот:700,
+ восемьсот:800,девятьсот:900,тысяча:1000,тысячи:1000,тысяч:1000};
+function ruNumbers(text){
+  const words=text.split(/[^а-яё]+/).filter(Boolean);
+  const res=[]; let cur=0,has=false;
+  const flush=()=>{ if(has){res.push(cur);cur=0;has=false;} };
+  for(const w of words){
+    if(w in RU_NUMS){
+      const v=RU_NUMS[w];
+      if(v===1000) cur=(cur||1)*1000; else cur+=v;
+      has=true;
+    } else if(w!=='и') flush();
+  }
+  flush(); return res;
+}
+
+/* ================= QR ФНС + OCR ================= */
+function parseFnsQr(qr){
+  try{ const u=new URLSearchParams(qr); const s=u.get('s')||u.get('sum'); if(s) return num(s); }catch(e){}
+  const m=qr.match(/[?&]s=([\d.]+)/); return m?num(m[1]):null;
+}
+function parseOcr(text){
+  const lines=text.split('\n').map(s=>s.trim()).filter(Boolean);
+  let amount=null;
+  for(const l of lines){
+    if(/итог|сумм|всего|к оплате|списан/i.test(l)){
+      const m=l.match(/(\d[\d\s.,]*\d|\d)/);
+      if(m){ const v=Math.abs(num(m[1])); if(v>=10){ amount=v; break; } }
+    }
+  }
+  const cand=[];
+  if(amount==null){
+    for(const m of text.matchAll(/[-−]?\s*(\d[\d\s]*[.,]\d{2})\s*(?:₽|руб)?/g)){
+      const v=Math.abs(num(m[1]));
+      if(v>=10) cand.push(v);
+    }
+  }
+  if(amount==null && cand.length) amount=Math.max(...cand);
+  if(amount==null){
+    for(const m of text.matchAll(/(\d[\d\s]{2,})\s*(?:₽|руб)/g)){
+      const v=Math.abs(num(m[1]));
+      if(v>=10) cand.push(v);
+    }
+    if(cand.length) amount=Math.max(...cand);
+  }
+  const t=text.toLowerCase();
+  const cat=findCat(t);
+  const note=lines.find(l=>/[а-яa-z]{3,}/i.test(l) &&
+    !/итог|сумм|всего|чек|касс|фн|рн|смена|дата|время|налог|ндс|итого|онлайн|сбербанк/i.test(l)) ||
+    lines[0] || '';
+  return {amount,catId:cat&&cat.id,note:note.slice(0,80),merchant:'',src:'ocr'};
+}
+const loaded={};
+function loadScript(src){
+  return new Promise((res,rej)=>{
+    if(loaded[src]) return res();
+    const s=document.createElement('script');
+    s.src=src; s.onload=()=>{loaded[src]=1;res()}; s.onerror=rej;
+    document.head.appendChild(s);
+  });
+}
+
+/* ================= GIGACHAT ================= */
+function getProxyBase(){
+  const p=(state.gcProxy||'').trim().replace(/\/+$/,'');
+  if(p && !p.includes('localhost') && !p.includes('trycloudflare')) return p;
+  if(location.protocol.startsWith('http') && !location.hostname.endsWith('github.io')){
+    return location.origin;
+  }
+  return p;
+}
+async function gigachatParseImage(base64, mimeType){
+  const proxyBase=getProxyBase();
+  if(!proxyBase) throw new Error('Приложение открыто не с сервера Layero (нет прокси)');
+  const key=(state.gcKey||'').trim() || 'env';
+  const model=(state.gcModel||'').trim() || 'GigaChat-2-Max';
+  const url=proxyBase+'/api/gigachat';
+  let r;
+  try{
+    r=await fetch(url,{
+      method:'POST',
+      headers:{
+        'Content-Type':'application/json',
+        'x-giga-key':key,
+        'x-giga-model':model
+      },
+      body:JSON.stringify({
+        base64, mimeType,
+        cats: state.cats.map(c=>({id:c.id,name:c.name,kw:c.kw||[]}))
+      })
+    });
+  }catch(e){
+    throw new Error('Сеть: '+e.message);
+  }
+  const text=await r.text();
+  let data;
+  try{ data=JSON.parse(text); }
+  catch(e){
+    throw new Error('Сервер вернул не JSON (HTTP '+r.status+'). Layero не запустил node server.mjs?');
+  }
+  if(!r.ok) throw new Error(data.error||('HTTP '+r.status));
+  return data.transactions||[];
+}
+
+/* ================= ИЗОБРАЖЕНИЕ ================= */
+async function fileToCompressedBase64(file,maxDim=1600,quality=0.85){
+  const img=await createImageBitmap(file);
+  const sc=Math.min(1,maxDim/Math.max(img.width,img.height));
+  const cv=document.createElement('canvas');
+  cv.width=img.width*sc|0; cv.height=img.height*sc|0;
+  cv.getContext('2d').drawImage(img,0,0,cv.width,cv.height);
+  const dataUrl=cv.toDataURL('image/jpeg',quality);
+  return {base64:dataUrl.split(',')[1],mime:'image/jpeg',canvas:cv};
+}
+
+async function handleFile(file){
+  const out=$('#photoOut');
+  out.textContent='Обрабатываю скриншот…';
+  const compressed=await fileToCompressedBase64(file);
+
+  let aiError=null;
+  try{
+    out.textContent='GigaChat распознаёт…';
+    const txs=await gigachatParseImage(compressed.base64,compressed.mime);
+    if(!txs.length){
+      out.textContent='GigaChat не нашёл операций на скриншоте';
+      return;
+    }
+    out.textContent=`GigaChat нашёл ${txs.length} операций ✓`;
+    if(txs.length===1) showPreview({...txs[0],_aiOk:true});
+    else showBatchPreview(txs);
+    return;
+  }catch(err){
+    aiError=err.message;
+    out.textContent='⚠️ GigaChat: '+err.message+' — пробую локальный OCR…';
+  }
+
+  /* QR ФНС */
+  await loadScript('https://cdn.jsdelivr.net/npm/jsqr@1.4.0/dist/jsQR.js');
+  const ctx=compressed.canvas.getContext('2d');
+  const id=ctx.getImageData(0,0,compressed.canvas.width,compressed.canvas.height);
+  const code=window.jsQR&&jsQR(id.data,id.width,id.height);
+  if(code&&code.data){
+    const s=parseFnsQr(code.data);
+    if(s){
+      out.textContent='QR чека ФНС ✓';
+      showPreview({amount:s,note:'Чек ФНС',src:'qr',_aiError:aiError});
+      return;
+    }
+  }
+
+  /* Tesseract OCR */
+  out.textContent='OCR (Tesseract)…';
+  await loadScript('https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js');
+  const r=await Tesseract.recognize(compressed.canvas,'rus+eng',{logger:m=>{
+    if(m.status==='recognizing text') out.textContent='OCR '+Math.round(m.progress*100)+'%';
+  }});
+  out.textContent='Готово (OCR) ✓';
+  const parsed=parseOcr(r.data.text);
+  parsed._aiError=aiError;
+  showPreview(parsed);
+}
+
+/* ================= UI SHEET ================= */
+function openSheet(html){
+  $('#sheetBody').innerHTML=html;
+  $('#sheet').classList.add('open');
+  $('#backdrop').classList.add('open');
+}
+function closeSheet(){
+  $('#sheet').classList.remove('open');
+  $('#backdrop').classList.remove('open');
+}
+$('#backdrop').onclick=closeSheet;
+
+/* ================= ДОБАВЛЕНИЕ ================= */
+function openAdd(){
+  openSheet(`
+    <h2>Добавить трату</h2>
+    <div class="tabs">
+      <button class="tab active" data-t="text">✍️ Текст</button>
+      <button class="tab" data-t="voice">🎤 Голос</button>
+      <button class="tab" data-t="photo">🖼️ Скрин</button>
+    </div>
+    <div id="tab-text" class="tabpane">
+      <textarea id="txt" rows="2" placeholder="кофе 250 · такси 600 · пятёрочка 1200"></textarea>
+      <button class="btn primary" id="parseTextBtn">Распознать</button>
+    </div>
+    <div id="tab-voice" class="tabpane" hidden>
+      <button class="btn primary" id="mic">🎤 Скажи трату</button>
+      <p class="muted small" id="voiceOut">Например: «кофе двести пятьдесят рублей»</p>
+    </div>
+    <div id="tab-photo" class="tabpane" hidden>
+      <label class="btn primary file">📎 Выбрать скриншот
+        <input type="file" id="file" accept="image/*" hidden>
+      </label>
+      <p class="muted small" id="photoOut">Скриншот истории операций → GigaChat сам найдёт все списания</p>
+    </div>
+    <div id="preview"></div>
+  `);
+  document.querySelectorAll('.tab').forEach(b=>b.onclick=()=>{
+    document.querySelectorAll('.tab').forEach(x=>x.classList.remove('active'));
+    b.classList.add('active');
+    document.querySelectorAll('.tabpane').forEach(p=>p.hidden=true);
+    document.getElementById('tab-'+b.dataset.t).hidden=false;
+  });
+  $('#parseTextBtn').onclick=()=>{
+    const v=$('#txt').value.trim(); if(!v) return;
+    showPreview(parseText(v));
+  };
+  $('#mic').onclick=startVoice;
+  $('#file').onchange=e=>{
+    const f=e.target.files[0];
+    if(f) handleFile(f).catch(err=>{ $('#photoOut').textContent='Ошибка: '+err.message; });
+  };
+}
+
+function showPreview(p){
+  const catId=(p.catId||resolveCat(p.category).id);
+  const el=$('#preview');
+  const warnHtml=p._aiError
+    ? `<div class="warn">⚠️ ИИ недоступен: ${esc(p._aiError)}<br>Сумма и категория взяты из локального OCR — проверь вручную.</div>`
+    : (p._aiOk ? `<div class="status-ok">✓ Распознано GigaChat</div>` : '');
+
+  el.innerHTML=`
+    <div class="card inner">
+      ${warnHtml}
+      <div class="row"><span>Сумма</span>
+        <input type="number" id="pAmount" inputmode="decimal" step="any" value="${p.amount??''}"></div>
+      <div class="row"><span>Категория</span>
+        <select id="pCat">${state.cats.map(c=>
+          `<option value="${c.id}" ${c.id===catId?'selected':''}>${c.icon} ${esc(c.name)}</option>`).join('')}
+        </select></div>
+      <div class="row"><span>Магазин</span>
+        <input id="pMerchant" value="${esc(p.merchant||'')}"></div>
+      <div class="row"><span>Заметка</span>
+        <input id="pNote" value="${esc(p.note||'')}"></div>
+      <button class="btn primary" id="pSave">Сохранить</button>
+    </div>`;
+  if(p.amount==null) $('#pAmount').focus();
+  $('#pSave').onclick=()=>{
+    const amount=parseFloat($('#pAmount').value);
+    if(!amount||amount<=0){ $('#pAmount').focus(); return; }
+    state.tx.push({
+      id:uid(), amount, catId:$('#pCat').value,
+      merchant:$('#pMerchant').value.trim(),
+      note:$('#pNote').value.trim(),
+      date:(p.date?p.date+'T12:00:00.000Z':new Date().toISOString()),
+      src:p.src||'text'
+    });
+    save(); closeSheet(); renderAll();
+  };
+}
+
+/* ================= BATCH PREVIEW ================= */
+let batchParsed=[];
+function showBatchPreview(txs){
+  batchParsed=txs.map(t=>{
+    const cat=resolveCat(t.category);
+    return {...t,_checked:true,catId:cat.id};
+  });
+  renderBatchPreview();
+}
+function renderBatchPreview(){
+  const el=$('#preview');
+  if(!batchParsed.length){ el.innerHTML='<div class="muted">Транзакции не найдены</div>'; return; }
+  const chosen=batchParsed.filter(t=>t._checked);
+  const total=chosen.reduce((s,t)=>s+t.amount,0);
+  el.innerHTML=`
+    <div class="card inner">
+      <div class="status-ok" style="margin-bottom:8px">✓ GigaChat нашёл операций: ${batchParsed.length}</div>
+      <div id="batchItems">
+        ${batchParsed.map((t,i)=>{
+          const cat=state.cats.find(c=>c.id===t.catId)||{icon:'📦',name:'Прочее'};
+          return `<div class="batch-item">
+            <input type="checkbox" ${t._checked?'checked':''} data-i="${i}">
+            <div style="flex:1;min-width:0">
+              <div style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(t.merchant||t.note||cat.name)}</div>
+              <div class="muted small">${cat.icon} ${esc(cat.name)}${t.date?' · '+t.date:''}</div>
+            </div>
+            <div class="amt">−${fmt(t.amount)}</div>
+          </div>`;
+        }).join('')}
+      </div>
+      <button class="btn primary" id="batchSave">
+        Добавить ${chosen.length} ${chosen.length===1?'трату':'трат'} (${fmt(total)})
+      </button>
+    </div>`;
+  document.querySelectorAll('#batchItems input[type=checkbox]').forEach(cb=>{
+    cb.onchange=()=>{ batchParsed[+cb.dataset.i]._checked=cb.checked; renderBatchPreview(); };
+  });
+  $('#batchSave').onclick=()=>{
+    const list=batchParsed.filter(t=>t._checked);
+    if(!list.length) return;
+    list.forEach(t=>{
+      state.tx.push({
+        id:uid(), amount:t.amount, catId:t.catId,
+        merchant:t.merchant||'', note:t.note||'',
+        date:(t.date?t.date+'T12:00:00.000Z':new Date().toISOString()),
+        src:'gigachat'
+      });
+    });
+    save(); closeSheet(); renderAll();
+  };
+}
+
+/* ================= ГОЛОС ================= */
+function startVoice(){
+  const SR=window.SpeechRecognition||window.webkitSpeechRecognition;
+  const out=$('#voiceOut');
+  if(!SR){
+    out.textContent='Голос не поддерживается в этом браузере. Работает в Chrome/Edge/Android.';
+    return;
+  }
+  const r=new SR(); r.lang='ru-RU'; r.interimResults=false; r.maxAlternatives=1;
+  out.textContent='Слушаю…';
+  r.onresult=e=>{
+    const t=e.results[0][0].transcript;
+    out.textContent='«'+t+'»';
+    showPreview(parseText(t));
+  };
+  r.onerror=e=>{ out.textContent='Ошибка: '+e.error; };
+  r.onend=()=>{ if(out.textContent==='Слушаю…') out.textContent='Ничего не услышал'; };
+  r.start();
+}
+
+/* ================= РЕДАКТИРОВАНИЕ ================= */
+function openEdit(txId){
+  const t=state.tx.find(x=>x.id===txId);
+  if(!t) return;
+  openSheet(`
+    <h2>Редактировать трату</h2>
+    <label class="field">Сумма
+      <input type="number" id="eAmount" inputmode="decimal" step="any" value="${t.amount}"></label>
+    <label class="field">Категория
+      <select id="eCat">${state.cats.map(c=>
+        `<option value="${c.id}" ${c.id===t.catId?'selected':''}>${c.icon} ${esc(c.name)}</option>`).join('')}
+      </select></label>
+    <label class="field">Магазин
+      <input id="eMerchant" value="${esc(t.merchant||'')}"></label>
+    <label class="field">Заметка
+      <input id="eNote" value="${esc(t.note||'')}"></label>
+    <label class="field">Дата
+      <input type="date" id="eDate" value="${t.date.slice(0,10)}"></label>
+    <button class="btn primary" id="eSave">Сохранить</button>
+    <button class="btn danger" id="eDelete">Удалить</button>
+  `);
+  $('#eSave').onclick=()=>{
+    const a=parseFloat($('#eAmount').value);
+    if(!a||a<=0){ $('#eAmount').focus(); return; }
+    t.amount=a;
+    t.catId=$('#eCat').value;
+    t.merchant=$('#eMerchant').value.trim();
+    t.note=$('#eNote').value.trim();
+    t.date=$('#eDate').value+'T12:00:00.000Z';
+    save(); closeSheet(); renderAll();
+  };
+  $('#eDelete').onclick=()=>{
+    if(confirm('Удалить эту трату?')){
+      state.tx=state.tx.filter(x=>x.id!==txId);
+      save(); closeSheet(); renderAll();
+    }
+  };
+}
+
+/* ================= НАСТРОЙКИ ================= */
+function collectSettingsForm(){
+  if($('#sIncome')) state.income=num($('#sIncome').value);
+  if($('#sGcKey')) state.gcKey=$('#sGcKey').value.trim();
+  if($('#sGcModel')) state.gcModel=$('#sGcModel').value.trim()||'GigaChat-2-Max';
+  if($('#sGcProxy')) state.gcProxy=$('#sGcProxy').value.trim();
+  document.querySelectorAll('#sCats input[data-cat]').forEach(inp=>{
+    const c=state.cats.find(x=>x.id===inp.dataset.cat);
+    if(c) c.limit=num(inp.value);
+  });
+  save();
+}
+
+function openSettings(){
+  const autoProxy=location.protocol.startsWith('http') && !location.hostname.endsWith('github.io')
+    ? location.origin : '';
+  openSheet(`
+    <h2>Настройки</h2>
+    <label class="field">Доход / лимит на месяц, ₽
+      <input type="number" id="sIncome" inputmode="decimal" value="${state.income||''}"></label>
+
+    <h3 style="margin-top:18px">🤖 GigaChat API (через Layero)</h3>
+    <label class="field">Authorization Key (можно оставить пустым — берётся из Layero)
+      <input id="sGcKey" placeholder="env" value="${esc(state.gcKey||'')}"></label>
+    <label class="field">Модель
+      <input id="sGcModel" value="${esc(state.gcModel||'GigaChat-2-Max')}"></label>
+    <label class="field">Прокси URL (авто, если пусто)
+      <input id="sGcProxy" placeholder="${esc(autoProxy||'https://budget-pwa.layero.app')}" value="${esc(state.gcProxy||'')}"></label>
+    <p class="muted small" style="margin:-6px 0 14px">
+      Если приложение открыто на домене Layero — поля выше можно вообще не трогать: запросы сами идут на <code>/api/gigachat</code> того же сервера, а ключ берётся из переменной окружения <code>GIGACHAT_AUTH_KEY</code>.
+    </p>
+
+    <h3>Лимиты по категориям</h3>
+    <div id="sCats">${state.cats.map(c=>`
+      <div class="row">
+        <span style="flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis">${c.icon} ${esc(c.name)}</span>
+        <input type="number" data-cat="${c.id}" inputmode="decimal"
+          placeholder="без лимита" value="${c.limit||''}" style="max-width:110px">
+        <button class="del-btn" data-del="${c.id}" title="Удалить">✕</button>
+      </div>`).join('')}
+    </div>
+
+    <div class="cat-add">
+      <div class="muted small" style="margin-bottom:8px">Новая категория</div>
+      <div class="row">
+        <input id="newCatName" placeholder="Название (напр. Авто)">
+        <input id="newCatIcon" placeholder="🚗" style="max-width:80px" value="📦">
+      </div>
+      <div class="row">
+        <input id="newCatKw" placeholder="Слова: бензин, мойка, шиномонтаж">
+        <input id="newCatLimit" type="number" placeholder="лимит ₽" style="max-width:110px">
+      </div>
+      <button class="btn" id="addCat">+ Добавить категорию</button>
+    </div>
+
+    <button class="btn primary" id="saveSettings">Сохранить</button>
+    <button class="btn" id="exportCsv">📤 Экспорт CSV</button>
+    <button class="btn danger" id="reset">Сбросить все данные</button>
+  `);
+
+  document.querySelectorAll('#sCats [data-del]').forEach(btn=>btn.onclick=()=>{
+    collectSettingsForm();
+    const id=btn.dataset.del;
+    if(state.cats.length<=1){ alert('Нельзя удалить последнюю категорию'); return; }
+    state.cats=state.cats.filter(c=>c.id!==id);
+    const fb=state.cats.find(c=>c.id==='other')||state.cats[0];
+    state.tx.forEach(t=>{ if(t.catId===id) t.catId=fb.id; });
+    save(); openSettings();
+  });
+
+  $('#addCat').onclick=()=>{
+    const name=$('#newCatName').value.trim();
+    if(!name){ $('#newCatName').focus(); return; }
+    collectSettingsForm();
+    const icon=$('#newCatIcon').value.trim()||'📦';
+    const limit=num($('#newCatLimit').value);
+    const kwRaw=$('#newCatKw').value.trim();
+    const kw=[name.toLowerCase(), ...kwRaw.toLowerCase().split(/[,;]+/).map(s=>s.trim()).filter(Boolean)];
+    state.cats.push({id:'c'+Date.now(), name, icon, limit, kw:[...new Set(kw)]});
+    save();
+    openSettings();
+    const list=$('#sCats');
+    if(list) list.scrollIntoView({behavior:'smooth', block:'center'});
+  };
+
+  $('#saveSettings').onclick=()=>{
+    collectSettingsForm();
+    closeSheet(); renderAll();
+  };
+  $('#exportCsv').onclick=exportCsv;
+  $('#reset').onclick=()=>{
+    if(confirm('Удалить все траты и настройки?')){
+      localStorage.removeItem(KEY); location.reload();
+    }
+  };
+}
+
+function exportCsv(){
+  const rows=[['Дата','Категория','Магазин','Сумма','Заметка']];
+  [...state.tx].sort((a,b)=>a.date.localeCompare(b.date)).forEach(t=>{
+    const c=state.cats.find(x=>x.id===t.catId);
+    rows.push([t.date.slice(0,10),c?.name||'',t.merchant||'',t.amount,t.note||'']);
+  });
+  const csv=rows.map(r=>r.map(v=>`"${String(v).replace(/"/g,'""')}"`).join(',')).join('\n');
+  const blob=new Blob(['\ufeff'+csv],{type:'text/csv;charset=utf-8'});
+  const url=URL.createObjectURL(blob);
+  const a=document.createElement('a');
+  a.href=url;
+  a.download=`budget-${new Date().toISOString().slice(0,10)}.csv`;
+  a.click();
+  URL.revokeObjectURL(url);
+}
+
+/* ================= РЕНДЕР ================= */
+function renderAll(){
+  const ym=new Date().toISOString().slice(0,7);
+  const mTx=state.tx.filter(t=>t.date.slice(0,7)===ym);
+  const spent=mTx.reduce((s,t)=>s+t.amount,0);
+  const remain=state.income-spent;
+  const now=new Date();
+  const lastDay=new Date(now.getFullYear(),now.getMonth()+1,0).getDate();
+  const left=lastDay-now.getDate()+1;
+  const perDay=remain>0?remain/left:0;
+
+  $('#hero').innerHTML=`
+    <div class="muted">Осталось в этом месяце</div>
+    <div class="big ${remain<0?'neg':''}">${fmt(remain)}</div>
+    <div class="muted">${state.income
+      ? `Доход ${fmt(state.income)} · Потрачено ${fmt(spent)}`
+      : 'Укажи доход в настройках ⚙️'}</div>
+    <div class="muted small">${remain>0
+      ? `Можно тратить ${fmt(perDay)}/день (${left} дн.)`
+      : 'Бюджет превышен'}</div>
+    <div class="bar"><i style="width:${state.income?Math.min(100,spent/state.income*100):0}%"></i></div>`;
+
+  const byCat={};
+  mTx.forEach(t=>byCat[t.catId]=(byCat[t.catId]||0)+t.amount);
+  $('#cats').innerHTML=state.cats.map(c=>{
+    const s=byCat[c.id]||0;
+    const pct=c.limit?Math.min(100,s/c.limit*100):0;
+    const over=c.limit&&s>c.limit;
+    return `<div class="cat">
+      <div class="cat-head"><span>${c.icon} ${esc(c.name)}</span>
+        <span class="muted">${fmt(s)}${c.limit?' / '+fmt(c.limit):''}</span></div>
+      <div class="bar"><i style="width:${pct}%;${over?'background:var(--danger)':''}"></i></div>
+    </div>`;
+  }).join('');
+
+  const list=[...state.tx].sort((a,b)=>b.date.localeCompare(a.date)).slice(0,60);
+  $('#txs').innerHTML=list.length?list.map(t=>{
+    const c=state.cats.find(x=>x.id===t.catId)||{icon:'❔',name:'Прочее'};
+    const d=new Date(t.date);
+    const badge=(t.src==='gigachat'||t.src==='gemini')?'<span class="badge">AI</span>':'';
+    return `<div class="tx" data-txid="${t.id}">
+      <div style="min-width:0;flex:1">
+        <div style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${c.icon} ${esc(t.merchant||t.note||c.name)}${badge}</div>
+        <div class="muted small">${d.toLocaleDateString('ru-RU',{day:'numeric',month:'short'})} · ${esc(c.name)}</div>
+      </div>
+      <div class="amt">−${fmt(t.amount)}</div></div>`;
+  }).join(''):'<div class="muted">Пока пусто</div>';
+}
+
+/* ================= INIT ================= */
+$('#fab').onclick=openAdd;
+$('#btnSettings').onclick=openSettings;
+$('#txs').onclick=e=>{
+  const el=e.target.closest('[data-txid]');
+  if(el) openEdit(el.dataset.txid);
+};
+renderAll();
+if(!state.income && !state.onboarded){ state.onboarded=true; save(); openSettings(); }
+if('serviceWorker' in navigator) navigator.serviceWorker.register('./sw.js');
+</script>
+</body>
+</html>
