@@ -17,118 +17,184 @@
   --danger:#C9504A; --danger-soft:#FBE9E7;
   --warn:#B7791F; --warn-soft:#FDF3DC;
   --ok:#3F7D58; --ok-soft:#E8F3EC;
-  --radius:22px; --shadow:0 6px 20px rgba(90,60,30,.06);
+  --radius:20px; --shadow:0 6px 20px rgba(90,60,30,.06);
 }
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 [hidden]{display:none !important}
-html,body{margin:0;background:var(--bg);color:var(--text);
-  font-family:system-ui,-apple-system,'Segoe UI',Roboto,sans-serif}
-body{padding:16px 14px 110px;max-width:720px;margin:0 auto}
+html{-webkit-text-size-adjust:100%;max-width:100%;overflow-x:hidden}
+body{
+  margin:0;background:var(--bg);color:var(--text);
+  font-family:system-ui,-apple-system,'Segoe UI',Roboto,sans-serif;
+  font-size:16px;line-height:1.35;
+  width:100%;max-width:100%;overflow-x:hidden;
+  padding: calc(12px + env(safe-area-inset-top))
+           calc(12px + env(safe-area-inset-right))
+           calc(100px + env(safe-area-inset-bottom))
+           calc(12px + env(safe-area-inset-left));
+}
+@media(min-width:760px){
+  body{max-width:720px;margin:0 auto;padding-top:22px}
+}
 h2,h3{margin:0 0 12px}
 h2{font-size:20px;font-weight:800}
 h3{font-size:15px;color:var(--muted);font-weight:700}
 .muted{color:var(--muted)}
 .small{font-size:12px}
 .card{background:var(--card);border:1px solid var(--border);border-radius:var(--radius);
-  padding:18px;margin-bottom:14px;box-shadow:var(--shadow)}
+  padding:16px;margin-bottom:12px;box-shadow:var(--shadow)}
 .card.inner{background:var(--card2);border:1px solid var(--border);margin:14px 0 0}
-header{display:flex;justify-content:space-between;align-items:center;margin-bottom:16px;gap:10px}
-.brand{font-size:21px;font-weight:800;letter-spacing:-.3px}
-.header-right{display:flex;align-items:center;gap:8px}
-.user-pill{background:var(--card);border:1px solid var(--border);border-radius:99px;
-  padding:6px 12px;font-size:12px;color:var(--muted);max-width:180px;
+
+header{display:flex;justify-content:space-between;align-items:center;margin-bottom:14px;gap:8px;width:100%}
+.brand{font-size:20px;font-weight:800;letter-spacing:-.3px;flex:0 1 auto;min-width:0;
   overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.header-right{display:flex;align-items:center;gap:6px;flex:0 0 auto}
+.user-pill{background:var(--card);border:1px solid var(--border);border-radius:99px;
+  padding:6px 10px;font-size:12px;color:var(--muted);max-width:140px;min-width:0;
+  overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+@media(max-width:390px){
+  .user-pill{max-width:84px;font-size:11px;padding:5px 8px}
+}
 .icon-btn{background:var(--card);border:1px solid var(--border);color:var(--text);
-  font-size:19px;width:44px;height:44px;border-radius:15px;cursor:pointer;
-  display:grid;place-items:center;box-shadow:var(--shadow)}
-.hero .big{font-size:36px;font-weight:800;margin:8px 0;letter-spacing:-.8px}
+  font-size:19px;width:44px;height:44px;min-width:44px;border-radius:14px;cursor:pointer;
+  display:grid;place-items:center;box-shadow:var(--shadow);padding:0;touch-action:manipulation}
+.icon-btn:active{transform:scale(.94)}
+
+.hero .big{font-size:38px;font-weight:800;margin:8px 0;letter-spacing:-.8px;line-height:1.1;
+  overflow-wrap:anywhere}
 .hero .big.neg{color:var(--danger)}
-.bar{height:9px;background:var(--bg-soft);border-radius:99px;overflow:hidden;margin-top:10px;
+.bar{height:10px;background:var(--bg-soft);border-radius:99px;overflow:hidden;margin-top:10px;
   border:1px solid var(--border)}
 .bar>i{display:block;height:100%;border-radius:99px;transition:width .45s ease;
   background:linear-gradient(90deg,var(--accent),#E8A15D)}
+
 .cat{margin-bottom:14px}
 .cat:last-child{margin-bottom:0}
-.cat-head{display:flex;justify-content:space-between;font-size:14px;font-weight:600}
-.tx{display:flex;justify-content:space-between;align-items:center;padding:12px 0;
-  border-bottom:1px solid var(--border);font-size:14px;cursor:pointer}
+.cat-head{display:flex;justify-content:space-between;gap:8px;font-size:14px;font-weight:600}
+.cat-head>span:first-child{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.cat-head>span:last-child{flex:0 0 auto}
+
+.tx{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:12px 0;
+  border-bottom:1px solid var(--border);font-size:14px;cursor:pointer;touch-action:manipulation}
 .tx:last-child{border-bottom:none}
-.amt{color:var(--danger);font-weight:800;white-space:nowrap}
+.tx:active{opacity:.75}
+.amt{color:var(--danger);font-weight:800;white-space:nowrap;flex:0 0 auto}
 .badge{display:inline-block;font-size:10px;padding:2px 7px;border-radius:99px;
   background:var(--accent-soft);color:var(--accent-dark);margin-left:6px;
   vertical-align:middle;font-weight:700}
-.fab{position:fixed;right:18px;bottom:18px;width:64px;height:64px;border-radius:50%;
-  border:none;font-size:30px;color:#fff;cursor:pointer;z-index:10;
+
+.fab{position:fixed;right:calc(16px + env(safe-area-inset-right));
+  bottom:calc(18px + env(safe-area-inset-bottom));
+  width:64px;height:64px;border-radius:50%;border:none;font-size:30px;color:#fff;
+  cursor:pointer;z-index:10;display:grid;place-items:center;
   background:linear-gradient(135deg,var(--accent),var(--accent-dark));
-  box-shadow:0 10px 26px rgba(184,95,40,.35)}
+  box-shadow:0 10px 26px rgba(184,95,40,.35);touch-action:manipulation}
+
 .backdrop{position:fixed;inset:0;background:rgba(47,40,34,.45);opacity:0;
   pointer-events:none;transition:.25s;z-index:20}
 .backdrop.open{opacity:1;pointer-events:auto}
+
 .sheet{position:fixed;left:0;right:0;bottom:0;z-index:30;background:var(--card);
-  border-radius:26px 26px 0 0;padding:18px 16px 28px;max-height:90vh;overflow:auto;
+  border-radius:24px 24px 0 0;padding:16px 14px calc(24px + env(safe-area-inset-bottom));
+  max-height:90dvh;overflow-y:auto;-webkit-overflow-scrolling:touch;
   transform:translateY(110%);transition:transform .28s cubic-bezier(.2,.9,.2,1);
-  border-top:1px solid var(--border);box-shadow:0 -8px 30px rgba(60,40,20,.12)}
+  border-top:1px solid var(--border);box-shadow:0 -8px 30px rgba(60,40,20,.12);
+  width:100%;max-width:720px;margin:0 auto;overscroll-behavior:contain}
 .sheet.open{transform:translateY(0)}
 .sheet-handle{width:42px;height:4px;background:var(--border-strong);border-radius:9px;
-  margin:0 auto 14px}
-.tabs{display:flex;gap:8px;margin-bottom:14px;background:var(--bg-soft);
-  padding:5px;border-radius:16px;border:1px solid var(--border)}
-.tab{flex:1;background:transparent;border:none;color:var(--muted);padding:10px;
-  border-radius:12px;font-size:13px;cursor:pointer;font-weight:600}
+  margin:0 auto 12px}
+
+.tabs{display:flex;gap:6px;margin-bottom:12px;background:var(--bg-soft);
+  padding:4px;border-radius:15px;border:1px solid var(--border)}
+.tab{flex:1;background:transparent;border:none;color:var(--muted);padding:11px 6px;
+  border-radius:11px;font-size:13px;cursor:pointer;font-weight:700;min-height:44px;
+  touch-action:manipulation}
 .tab.active{background:var(--card);color:var(--text);box-shadow:0 2px 8px rgba(80,50,20,.08)}
-.form-field{background:var(--card);border:1.5px solid var(--border);border-radius:16px;
-  padding:12px 14px;margin-bottom:12px}
+
+.form-field{background:var(--card);border:1.5px solid var(--border);border-radius:15px;
+  padding:11px 13px;margin-bottom:11px}
 .form-field .lbl{display:block;font-size:12px;font-weight:700;color:var(--muted);
   margin-bottom:6px;text-transform:uppercase;letter-spacing:.3px}
 .form-field input,.form-field select,.form-field textarea{
-  width:100%;background:#fff;border:1.5px solid var(--border-strong);
+  width:100%;min-width:0;background:#fff;border:1.5px solid var(--border-strong);
   color:var(--text);border-radius:12px;padding:12px 13px;font-size:16px;
-  font-family:inherit;outline:none}
-.form-field textarea{resize:none;margin:0}
+  font-family:inherit;outline:none;min-height:48px}
+.form-field textarea{resize:none;margin:0;min-height:64px}
+.form-field input:focus,.form-field select:focus,.form-field textarea:focus{
+  border-color:var(--accent);box-shadow:0 0 0 3px var(--accent-soft)}
 .form-field .hint{font-size:12px;color:var(--muted);margin-top:6px}
-.btn{width:100%;border:none;border-radius:15px;padding:14px;font-size:15px;
+
+.btn{width:100%;border:none;border-radius:15px;padding:13px 14px;font-size:15px;
   font-weight:700;cursor:pointer;background:var(--bg-soft);color:var(--text);
-  border:1px solid var(--border);margin-top:10px}
+  border:1px solid var(--border);margin-top:10px;min-height:50px;
+  display:flex;align-items:center;justify-content:center;gap:6px;touch-action:manipulation}
+.btn:active{transform:scale(.98)}
 .btn.primary{background:linear-gradient(135deg,var(--accent),var(--accent-dark));
   color:#fff;border:none;box-shadow:0 6px 16px rgba(184,95,40,.22)}
 .btn.danger{background:var(--danger-soft);color:var(--danger);border-color:#F0C9C6}
 .btn.yandex{background:#FC3F1D;color:#fff;border:none}
+.btn:disabled{opacity:.6;cursor:not-allowed}
+
 .file{display:block;text-align:center;position:relative}
 #preview:empty{display:none}
+
 .batch-item{display:flex;align-items:flex-start;gap:10px;padding:12px;
-  background:var(--card);border:1.5px solid var(--border);border-radius:16px;margin-bottom:8px}
+  background:var(--card);border:1.5px solid var(--border);border-radius:15px;margin-bottom:8px}
 .batch-item input[type=checkbox]{width:22px;height:22px;margin-top:2px;flex:0 0 auto;
   accent-color:var(--accent)}
 .status-ok{color:var(--ok);background:var(--ok-soft);border:1px solid #C9E2D1;
   border-radius:12px;padding:9px 12px;font-size:13px;font-weight:600;margin-bottom:12px}
 .warn{background:var(--warn-soft);border:1px solid #EED09A;color:var(--warn);
   border-radius:14px;padding:11px 13px;font-size:13px;margin-bottom:12px}
+
 .cat-edit-card{background:var(--card);border:1.5px solid var(--border);
-  border-radius:16px;padding:12px 14px;margin-bottom:10px}
-.cat-edit-top{display:flex;justify-content:space-between;align-items:center;margin-bottom:8px}
-.cat-edit-name{font-weight:700;font-size:15px}
+  border-radius:15px;padding:12px;margin-bottom:10px}
+.cat-edit-top{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:8px}
+.cat-edit-name{font-weight:700;font-size:15px;min-width:0;overflow:hidden;
+  text-overflow:ellipsis;white-space:nowrap}
 .del-btn{background:var(--danger-soft);color:var(--danger);border:none;
-  width:36px;height:36px;border-radius:10px;cursor:pointer;font-size:15px;flex:0 0 auto}
-.cat-limit-row{display:flex;align-items:center;gap:8px}
+  width:40px;height:40px;min-width:40px;border-radius:11px;cursor:pointer;font-size:16px;
+  flex:0 0 auto;display:grid;place-items:center;touch-action:manipulation}
+.cat-limit-row{display:flex;align-items:center;gap:8px;margin-bottom:8px}
 .cat-limit-row label{font-size:12px;color:var(--muted);flex:0 0 auto;font-weight:600}
-.cat-limit-row input{flex:1;background:#fff;border:1.5px solid var(--border-strong);
-  border-radius:11px;padding:10px 12px;font-size:15px;color:var(--text);outline:none}
-.auth-wrap{min-height:78vh;display:grid;place-items:center;padding:10px}
+.cat-limit-row input{flex:1;min-width:0;background:#fff;border:1.5px solid var(--border-strong);
+  border-radius:11px;padding:10px 12px;font-size:15px;color:var(--text);outline:none;
+  min-height:44px}
+.cat-kw-row{display:flex;flex-direction:column;gap:5px}
+.cat-kw-row label{font-size:12px;color:var(--muted);font-weight:600}
+.cat-kw-row input{width:100%;min-width:0;background:#fff;border:1.5px solid var(--border-strong);
+  border-radius:11px;padding:10px 12px;font-size:15px;color:var(--text);outline:none;
+  min-height:44px}
+.cat-kw-row input:focus,.cat-limit-row input:focus{border-color:var(--accent);box-shadow:0 0 0 3px var(--accent-soft)}
+
+.auth-wrap{min-height:75dvh;display:grid;place-items:center;padding:10px}
 .auth-card{width:100%;max-width:400px;background:var(--card);border:1px solid var(--border);
-  border-radius:26px;padding:24px 20px;box-shadow:var(--shadow)}
+  border-radius:24px;padding:22px 18px;box-shadow:var(--shadow)}
 .auth-title{font-size:24px;font-weight:800;text-align:center;margin-bottom:6px}
 .auth-sub{text-align:center;color:var(--muted);font-size:13px;margin-bottom:18px}
 .auth-err{background:var(--danger-soft);color:var(--danger);border:1px solid #F0C9C6;
   border-radius:12px;padding:10px 12px;font-size:13px;margin-bottom:10px;display:none}
-.filters{display:flex;gap:8px;margin-bottom:12px;flex-wrap:wrap}
-.filters select{flex:1;min-width:130px;background:#fff;border:1.5px solid var(--border-strong);
-  color:var(--text);border-radius:12px;padding:10px 12px;font-size:14px;font-family:inherit;outline:none}
 
-/* Отдельная страница статистики */
-#statsPage{position:fixed;inset:0;z-index:50;background:var(--bg);overflow:auto}
-.stats-inner{max-width:720px;margin:0 auto;padding:16px 14px 40px}
-#statsPage header{margin-bottom:14px}
-canvas#monthlyChart{width:100%;height:100%;display:block}
+.filters{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:8px;margin-bottom:12px}
+.filters select{width:100%;min-width:0;background:#fff;border:1.5px solid var(--border-strong);
+  color:var(--text);border-radius:12px;padding:10px 10px;font-size:14px;font-family:inherit;
+  outline:none;min-height:44px}
+
+/* Страница статистики */
+#statsPage{position:fixed;inset:0;z-index:50;background:var(--bg);overflow-y:auto;
+  -webkit-overflow-scrolling:touch;height:100dvh;width:100%}
+.stats-inner{max-width:720px;margin:0 auto;
+  padding: calc(12px + env(safe-area-inset-top))
+           calc(12px + env(safe-area-inset-right))
+           calc(30px + env(safe-area-inset-bottom))
+           calc(12px + env(safe-area-inset-left));}
+#statsPage header{margin-bottom:12px;flex-wrap:wrap}
+#statsPage select{min-height:44px;max-width:150px}
+.chart-wrap{position:relative;height:250px;width:100%;overflow:hidden}
+canvas#monthlyChart{width:100%!important;height:100%!important;display:block}
+.cat-add-grid{display:grid;grid-template-columns:110px minmax(0,1fr);gap:8px;margin-bottom:10px}
+@media(max-width:380px){
+  .cat-add-grid{grid-template-columns:96px minmax(0,1fr)}
+}
 </style>
 </head>
 <body>
@@ -183,15 +249,15 @@ canvas#monthlyChart{width:100%;height:100%;display:block}
   </div>
 </div>
 
-<!-- ОТДЕЛЬНАЯ СТРАНИЦА СТАТИСТИКИ -->
+<!-- СТАТИСТИКА -->
 <div id="statsPage" hidden>
   <div class="stats-inner">
     <header>
-      <div style="display:flex;align-items:center;gap:10px">
+      <div style="display:flex;align-items:center;gap:8px;min-width:0">
         <button class="icon-btn" id="statsBack" type="button" title="Назад">←</button>
         <div class="brand">📊 Статистика</div>
       </div>
-      <select id="statsPeriod" style="max-width:150px">
+      <select id="statsPeriod">
         <option value="6" selected>6 месяцев</option>
         <option value="12">12 месяцев</option>
         <option value="0">Все месяцы</option>
@@ -206,7 +272,7 @@ canvas#monthlyChart{width:100%;height:100%;display:block}
 
     <section class="card">
       <h3>Траты по месяцам</h3>
-      <div style="position:relative;height:260px">
+      <div class="chart-wrap">
         <canvas id="monthlyChart"></canvas>
       </div>
     </section>
@@ -312,14 +378,32 @@ const EXTRA_KW = {
   shop: ['покупки','одежда','техника','озон','wildberries'],
   other: ['прочее']
 };
+
+function kwMatchesText(kw, text){
+  kw = String(kw||'').toLowerCase().trim();
+  if(!kw) return false;
+  const lc = String(text||'').toLowerCase();
+  if(kw.includes(' ')) return lc.includes(kw);
+  const words = lc.match(/[а-яёa-z0-9]+/g) || [];
+  if(words.includes(kw)) return true;
+  if(kw.length <= 2) return false;
+  if(lc.includes(kw)) return true;
+  const stem = kw.replace(/[аяоеёыиуюьй]$/, '');
+  if(stem.length >= 2){
+    for(const w of words){
+      if(w.startsWith(stem) && (w.length - stem.length) <= 3) return true;
+    }
+  }
+  return false;
+}
+
 function findCat(t){
   const lc = String(t||'').toLowerCase();
   if (!lc.trim()) return null;
   for (const c of state.cats) {
-    const nameLc = c.name.toLowerCase();
-    if (lc.includes(nameLc)) return c;
+    if (kwMatchesText(c.name, lc)) return c;
     const kws = [...(c.kw||[]), ...(EXTRA_KW[c.id]||[])];
-    if (kws.some(k => k && lc.includes(k.toLowerCase()))) return c;
+    if (kws.some(k => kwMatchesText(k, lc))) return c;
   }
   return null;
 }
@@ -582,13 +666,13 @@ function openAdd(){
     <div id="tab-text" class="tabpane">
       <div class="form-field">
         <label class="lbl">Что купили и за сколько</label>
-        <textarea id="txt" rows="2" placeholder="кфс 600 такси 700 автобус 47"></textarea>
+        <textarea id="txt" rows="2" placeholder="купил еды на 700"></textarea>
       </div>
       <button class="btn primary" id="parseTextBtn" type="button">Распознать</button>
     </div>
     <div id="tab-voice" class="tabpane" hidden>
       <button class="btn primary" id="mic" type="button">🎤 Скажи трату</button>
-      <p class="muted small" id="voiceOut" style="margin-top:10px">Например: «такси тысяча двести»</p>
+      <p class="muted small" id="voiceOut" style="margin-top:10px">Например: «купил сегодня еды на 700»</p>
     </div>
     <div id="tab-photo" class="tabpane" hidden>
       <label class="btn primary file">📎 Выбрать скриншот
@@ -713,7 +797,6 @@ function renderBatchPreview(){
   };
 }
 
-/* ================= ГОЛОС ================= */
 function startVoice(){
   const SR=window.SpeechRecognition||window.webkitSpeechRecognition;
   const out=$('#voiceOut');
@@ -865,6 +948,14 @@ function collectSettingsForm(){
     const c=state.cats.find(x=>x.id===inp.dataset.cat);
     if(c) c.limit=num(inp.value);
   });
+  document.querySelectorAll('#sCats input[data-kw]').forEach(inp=>{
+    const c=state.cats.find(x=>x.id===inp.dataset.kw);
+    if(c){
+      const raw=inp.value.trim();
+      const list=raw ? raw.toLowerCase().split(/[,;]+/).map(s=>s.trim()).filter(Boolean) : [];
+      c.kw=[...new Set(list)];
+    }
+  });
   save();
 }
 
@@ -876,14 +967,14 @@ function openSettings(){
       <input type="number" id="sIncome" inputmode="decimal" placeholder="Например, 80000" value="${state.income||''}">
     </div>
 
-    <h3 style="margin-top:16px">Добавить свою категорию</h3>
-    <div class="card inner" style="margin:0 0 16px;padding:14px">
+    <h3 style="margin-top:14px">Добавить свою категорию</h3>
+    <div class="card inner" style="margin:0 0 14px;padding:12px">
       <div class="form-field" style="margin-bottom:10px">
         <label class="lbl" for="newCatName">Название категории</label>
         <input id="newCatName" placeholder="Например: Авто">
       </div>
-      <div style="display:flex;gap:10px;margin-bottom:10px">
-        <div class="form-field" style="flex:0 0 120px;margin:0">
+      <div class="cat-add-grid">
+        <div class="form-field" style="margin:0">
           <label class="lbl" for="newCatIcon">Иконка</label>
           <select id="newCatIcon">
             <option value="📦" selected>📦</option>
@@ -922,12 +1013,12 @@ function openSettings(){
             <option value="🚬">🚬</option>
           </select>
         </div>
-        <div class="form-field" style="flex:1;margin:0">
+        <div class="form-field" style="margin:0">
           <label class="lbl" for="newCatLimit">Лимит, ₽</label>
           <input id="newCatLimit" type="number" inputmode="decimal" placeholder="Без лимита">
         </div>
       </div>
-      <div class="form-field" style="margin-bottom:10px">
+      <div class="form-field" style="margin:10px 0">
         <label class="lbl" for="newCatKw">Слова для распознавания</label>
         <input id="newCatKw" placeholder="бензин, мойка, шиномонтаж">
         <div class="hint">Через запятую — по ним ИИ и текст будут относить траты сюда</div>
@@ -947,10 +1038,16 @@ function openSettings(){
           <input type="number" data-cat="${c.id}" inputmode="decimal"
             placeholder="Без лимита" value="${c.limit||''}">
         </div>
+        <div class="cat-kw-row">
+          <label>Слова для распознавания</label>
+          <input type="text" data-kw="${c.id}"
+            placeholder="например: еда, продукты"
+            value="${esc((c.kw||[]).filter(k=>k.toLowerCase()!==c.name.toLowerCase()).join(', '))}">
+        </div>
       </div>`).join('')}
     </div>
 
-    <button class="btn primary" id="saveSettings" type="button" style="margin-top:16px">Сохранить настройки</button>
+    <button class="btn primary" id="saveSettings" type="button" style="margin-top:14px">Сохранить настройки</button>
     <button class="btn" id="exportCsv" type="button">📤 Экспорт CSV</button>
     <button class="btn danger" id="logoutBtn" type="button">Выйти из аккаунта</button>
     <button class="btn danger" id="reset" type="button">Сбросить все траты</button>
@@ -973,7 +1070,7 @@ function openSettings(){
     const icon=$('#newCatIcon').value.trim()||'📦';
     const limit=num($('#newCatLimit').value);
     const kwRaw=$('#newCatKw').value.trim();
-    const kw=[name.toLowerCase(), ...kwRaw.toLowerCase().split(/[,;]+/).map(s=>s.trim()).filter(Boolean)];
+    const kw=kwRaw ? kwRaw.toLowerCase().split(/[,;]+/).map(s=>s.trim()).filter(Boolean) : [];
     const newId='c'+Date.now();
     state.cats.push({id:newId, name, icon, limit, kw:[...new Set(kw)]});
     save();
@@ -1015,7 +1112,7 @@ function exportCsv(){
   URL.revokeObjectURL(url);
 }
 
-/* ================= СТАТИСТИКА (отдельная страница) ================= */
+/* ================= СТАТИСТИКА ================= */
 let statsChart=null;
 
 function renderStats(){
@@ -1090,6 +1187,7 @@ function renderStats(){
 
 async function openStats(){
   $('#statsPage').hidden=false;
+  document.body.style.overflow='hidden';
   if(!window.Chart){
     $('#statsTotal').textContent='Загрузка графика…';
     try{
@@ -1104,6 +1202,7 @@ async function openStats(){
 
 function closeStats(){
   $('#statsPage').hidden=true;
+  document.body.style.overflow='';
   if(statsChart){ statsChart.destroy(); statsChart=null; }
 }
 
