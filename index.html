@@ -32,6 +32,7 @@
   --shadow:0 6px 20px rgba(90,60,30,.06);
 }
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+[hidden]{display:none !important}
 html,body{margin:0;background:var(--bg);color:var(--text);
   font-family:system-ui,-apple-system,'Segoe UI',Roboto,sans-serif}
 body{padding:16px 14px 110px;max-width:720px;margin:0 auto}
@@ -50,7 +51,7 @@ header{display:flex;justify-content:space-between;align-items:center;margin-bott
 .brand{font-size:21px;font-weight:800;letter-spacing:-.3px}
 .header-right{display:flex;align-items:center;gap:8px}
 .user-pill{background:var(--card);border:1px solid var(--border);border-radius:99px;
-  padding:6px 12px;font-size:12px;color:var(--muted);max-width:160px;
+  padding:6px 12px;font-size:12px;color:var(--muted);max-width:180px;
   overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .icon-btn{background:var(--card);border:1px solid var(--border);color:var(--text);
   font-size:19px;width:44px;height:44px;border-radius:15px;cursor:pointer;
@@ -99,7 +100,6 @@ header{display:flex;justify-content:space-between;align-items:center;margin-bott
   border-radius:12px;font-size:13px;cursor:pointer;transition:.2s;font-weight:600}
 .tab.active{background:var(--card);color:var(--text);box-shadow:0 2px 8px rgba(80,50,20,.08)}
 
-/* Чёткие поля ввода с границами */
 .form-field{background:var(--card);border:1.5px solid var(--border);border-radius:16px;
   padding:12px 14px;margin-bottom:12px}
 .form-field .lbl{display:block;font-size:12px;font-weight:700;color:var(--muted);
@@ -122,6 +122,7 @@ header{display:flex;justify-content:space-between;align-items:center;margin-bott
 .btn.danger{background:var(--danger-soft);color:var(--danger);border-color:#F0C9C6}
 .btn.ghost{background:transparent;border-color:transparent;color:var(--muted)}
 .btn.yandex{background:#FC3F1D;color:#fff;border:none}
+.btn:disabled{opacity:.6;cursor:not-allowed}
 
 .file{display:block;text-align:center;position:relative}
 #preview:empty{display:none}
@@ -135,7 +136,6 @@ header{display:flex;justify-content:space-between;align-items:center;margin-bott
 .warn{background:var(--warn-soft);border:1px solid #EED09A;color:var(--warn);
   border-radius:14px;padding:11px 13px;font-size:13px;margin-bottom:12px}
 
-/* Карточка категории в настройках */
 .cat-edit-card{background:var(--card);border:1.5px solid var(--border);
   border-radius:16px;padding:12px 14px;margin-bottom:10px}
 .cat-edit-top{display:flex;justify-content:space-between;align-items:center;margin-bottom:8px}
@@ -148,7 +148,6 @@ header{display:flex;justify-content:space-between;align-items:center;margin-bott
   border-radius:11px;padding:10px 12px;font-size:15px;color:var(--text);outline:none}
 .cat-limit-row input:focus{border-color:var(--accent);box-shadow:0 0 0 3px var(--accent-soft)}
 
-/* Экран входа */
 .auth-wrap{min-height:78vh;display:grid;place-items:center;padding:10px}
 .auth-card{width:100%;max-width:400px;background:var(--card);border:1px solid var(--border);
   border-radius:26px;padding:24px 20px;box-shadow:var(--shadow)}
@@ -156,7 +155,6 @@ header{display:flex;justify-content:space-between;align-items:center;margin-bott
 .auth-sub{text-align:center;color:var(--muted);font-size:13px;margin-bottom:18px}
 .auth-err{background:var(--danger-soft);color:var(--danger);border:1px solid #F0C9C6;
   border-radius:12px;padding:10px 12px;font-size:13px;margin-bottom:10px;display:none}
-.sync-status{font-size:12px;color:var(--muted);text-align:center;margin-top:6px}
 </style>
 </head>
 <body>
@@ -168,8 +166,8 @@ header{display:flex;justify-content:space-between;align-items:center;margin-bott
     <div class="auth-sub">Учёт расходов с ИИ-распознаванием скриншотов</div>
 
     <div class="tabs">
-      <button class="tab active" id="tabLogin">Войти</button>
-      <button class="tab" id="tabReg">Регистрация</button>
+      <button class="tab active" id="tabLogin" type="button">Войти</button>
+      <button class="tab" id="tabReg" type="button">Регистрация</button>
     </div>
 
     <div class="auth-err" id="authErr"></div>
@@ -183,8 +181,8 @@ header{display:flex;justify-content:space-between;align-items:center;margin-bott
       <input id="authPass" type="password" placeholder="Минимум 4 символа" autocomplete="current-password">
     </div>
 
-    <button class="btn primary" id="authSubmit">Войти</button>
-    <button class="btn yandex" id="btnYandex" style="display:none;margin-top:10px">Войти через Яндекс</button>
+    <button class="btn primary" id="authSubmit" type="button">Войти</button>
+    <button class="btn yandex" id="btnYandex" type="button" style="display:none;margin-top:10px">Войти через Яндекс</button>
   </div>
 </div>
 
@@ -231,7 +229,7 @@ function normalizeState(s){
   if(!s || typeof s!=='object') return defaultState();
   if(!Array.isArray(s.cats) || !s.cats.length) s.cats=DEFAULT_CATS.map(c=>({...c,kw:[...c.kw]}));
   if(!Array.isArray(s.tx)) s.tx=[];
-  if(typeof s.income!=='number') s.income=num(s.income);
+  s.income = Number(s.income) || 0;
   return s;
 }
 
@@ -239,21 +237,12 @@ let state = defaultState();
 let currentUser = null;
 let syncTimer = null;
 
-function loadLocal(){
-  try{
-    const raw=JSON.parse(localStorage.getItem(KEY));
-    if(raw) return normalizeState(raw);
-  }catch(e){}
-  return defaultState();
-}
 function saveLocal(){ localStorage.setItem(KEY, JSON.stringify(state)); }
-
 function save(){
   saveLocal();
   clearTimeout(syncTimer);
   syncTimer=setTimeout(syncState, 350);
 }
-
 async function syncState(){
   if(!currentUser) return;
   try{
@@ -367,7 +356,7 @@ function loadScript(src){
   });
 }
 
-/* ================= GIGACHAT (без полей ввода у пользователя) ================= */
+/* ================= GIGACHAT ================= */
 async function gigachatParseImage(base64, mimeType){
   let r;
   try{
@@ -386,9 +375,7 @@ async function gigachatParseImage(base64, mimeType){
   const text=await r.text();
   let data;
   try{ data=JSON.parse(text); }
-  catch(e){
-    throw new Error('Сервер вернул не JSON (HTTP '+r.status+')');
-  }
+  catch(e){ throw new Error('Сервер вернул не JSON (HTTP '+r.status+')'); }
   if(!r.ok) throw new Error(data.error||('HTTP '+r.status));
   return data.transactions||[];
 }
@@ -467,19 +454,19 @@ function openAdd(){
   openSheet(`
     <h2>Добавить трату</h2>
     <div class="tabs">
-      <button class="tab active" data-t="text">✍️ Текст</button>
-      <button class="tab" data-t="voice">🎤 Голос</button>
-      <button class="tab" data-t="photo">🖼️ Скрин</button>
+      <button class="tab active" data-t="text" type="button">✍️ Текст</button>
+      <button class="tab" data-t="voice" type="button">🎤 Голос</button>
+      <button class="tab" data-t="photo" type="button">🖼️ Скрин</button>
     </div>
     <div id="tab-text" class="tabpane">
       <div class="form-field">
         <label class="lbl">Что купили и за сколько</label>
         <textarea id="txt" rows="2" placeholder="кофе 250 · такси 600 · пятёрочка 1200"></textarea>
       </div>
-      <button class="btn primary" id="parseTextBtn">Распознать</button>
+      <button class="btn primary" id="parseTextBtn" type="button">Распознать</button>
     </div>
     <div id="tab-voice" class="tabpane" hidden>
-      <button class="btn primary" id="mic">🎤 Скажи трату</button>
+      <button class="btn primary" id="mic" type="button">🎤 Скажи трату</button>
       <p class="muted small" id="voiceOut" style="margin-top:10px">Например: «кофе двести пятьдесят рублей»</p>
     </div>
     <div id="tab-photo" class="tabpane" hidden>
@@ -535,7 +522,7 @@ function showPreview(p){
         <label class="lbl" for="pNote">Заметка</label>
         <input id="pNote" placeholder="Кратко о покупке" value="${esc(p.note||'')}">
       </div>
-      <button class="btn primary" id="pSave">Сохранить трату</button>
+      <button class="btn primary" id="pSave" type="button">Сохранить трату</button>
     </div>`;
   if(p.amount==null) $('#pAmount').focus();
   $('#pSave').onclick=()=>{
@@ -582,7 +569,7 @@ function renderBatchPreview(){
           </div>`;
         }).join('')}
       </div>
-      <button class="btn primary" id="batchSave">
+      <button class="btn primary" id="batchSave" type="button">
         Добавить ${chosen.length} ${chosen.length===1?'трату':'трат'} (${fmt(total)})
       </button>
     </div>`;
@@ -652,8 +639,8 @@ function openEdit(txId){
       <label class="lbl" for="eDate">Дата</label>
       <input type="date" id="eDate" value="${t.date.slice(0,10)}">
     </div>
-    <button class="btn primary" id="eSave">Сохранить изменения</button>
-    <button class="btn danger" id="eDelete">Удалить трату</button>
+    <button class="btn primary" id="eSave" type="button">Сохранить изменения</button>
+    <button class="btn danger" id="eDelete" type="button">Удалить трату</button>
   `);
   $('#eSave').onclick=()=>{
     const a=parseFloat($('#eAmount').value);
@@ -673,7 +660,7 @@ function openEdit(txId){
   };
 }
 
-/* ================= НАСТРОЙКИ (без блока GigaChat/API) ================= */
+/* ================= НАСТРОЙКИ ================= */
 function collectSettingsForm(){
   if($('#sIncome')) state.income=num($('#sIncome').value);
   document.querySelectorAll('#sCats input[data-cat]').forEach(inp=>{
@@ -713,7 +700,7 @@ function openSettings(){
         <input id="newCatKw" placeholder="бензин, мойка, шиномонтаж">
         <div class="hint">Через запятую — по ним ИИ и текст будут относить траты сюда</div>
       </div>
-      <button class="btn primary" id="addCat">+ Добавить категорию</button>
+      <button class="btn primary" id="addCat" type="button">+ Добавить категорию</button>
     </div>
 
     <h3>Категории и лимиты</h3>
@@ -721,7 +708,7 @@ function openSettings(){
       <div class="cat-edit-card" data-row="${c.id}">
         <div class="cat-edit-top">
           <span class="cat-edit-name">${c.icon} ${esc(c.name)}</span>
-          <button class="del-btn" data-del="${c.id}" title="Удалить">✕</button>
+          <button class="del-btn" data-del="${c.id}" title="Удалить" type="button">✕</button>
         </div>
         <div class="cat-limit-row">
           <label>Лимит, ₽</label>
@@ -731,10 +718,10 @@ function openSettings(){
       </div>`).join('')}
     </div>
 
-    <button class="btn primary" id="saveSettings" style="margin-top:16px">Сохранить настройки</button>
-    <button class="btn" id="exportCsv">📤 Экспорт CSV</button>
-    <button class="btn danger" id="logoutBtn">Выйти из аккаунта</button>
-    <button class="btn danger" id="reset">Сбросить все траты</button>
+    <button class="btn primary" id="saveSettings" type="button" style="margin-top:16px">Сохранить настройки</button>
+    <button class="btn" id="exportCsv" type="button">📤 Экспорт CSV</button>
+    <button class="btn danger" id="logoutBtn" type="button">Выйти из аккаунта</button>
+    <button class="btn danger" id="reset" type="button">Сбросить все траты</button>
   `);
 
   document.querySelectorAll('#sCats [data-del]').forEach(btn=>btn.onclick=()=>{
@@ -859,11 +846,13 @@ function hideAuthError(){
 
 async function submitAuth(){
   hideAuthError();
-  const email=$('#authEmail').value.trim();
+  const email=$('#authEmail').value.trim().toLowerCase();
   const password=$('#authPass').value;
-  if(!email || !email.includes('@')) return showAuthError('Укажите корректную почту');
+  if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return showAuthError('Укажите корректную почту');
   if(!password || password.length<4) return showAuthError('Пароль минимум 4 символа');
 
+  const btn=$('#authSubmit');
+  btn.disabled=true;
   const url = authMode==='login' ? '/api/auth/login' : '/api/auth/register';
   try{
     const r=await fetch(url,{
@@ -873,35 +862,38 @@ async function submitAuth(){
       body:JSON.stringify({email,password})
     });
     const data=await r.json();
-    if(!r.ok) return showAuthError(data.error||'Ошибка входа');
+    if(!r.ok){ showAuthError(data.error||'Ошибка входа'); btn.disabled=false; return; }
 
     currentUser=data.user;
-    const localBefore=loadLocal();
+    // Строго берём состояние с сервера, без примешивания старых локальных трат
     state=normalizeState(data.state);
-
-    // Если на сервере пусто, а на устройстве есть старые траты — переносим их
-    if((!state.tx || !state.tx.length) && localBefore.tx && localBefore.tx.length){
-      state=localBefore;
-      await syncState();
-    }
+    saveLocal();
 
     enterApp();
   }catch(e){
     showAuthError('Нет соединения с сервером: '+e.message);
+  }finally{
+    btn.disabled=false;
   }
 }
 
 async function doLogout(){
   try{ await fetch('/api/auth/logout',{method:'POST',credentials:'same-origin'}); }catch(e){}
   currentUser=null;
+  state=defaultState();
+  localStorage.removeItem(KEY);
   $('#app').hidden=true;
   $('#authScreen').hidden=false;
+  $('#authPass').value='';
+  hideAuthError();
+  closeSheet();
 }
 
 function enterApp(){
   $('#authScreen').hidden=true;
   $('#app').hidden=false;
   $('#userPill').textContent=currentUser?.email||'';
+  hideAuthError();
   renderAll();
 }
 
@@ -917,12 +909,13 @@ async function init(){
       const data=await r.json();
       currentUser=data.user;
       state=normalizeState(data.state);
+      saveLocal();
       enterApp();
       return;
     }
   }catch(e){}
 
-  // Не авторизованы
+  $('#app').hidden=true;
   $('#authScreen').hidden=false;
   if(serverConfig.yandexAuth) $('#btnYandex').style.display='block';
 }
