@@ -2,118 +2,108 @@ import http from 'node:http';
 import fs from 'node:fs';
 import path from 'node:path';
 import crypto from 'node:crypto';
+import pg from 'pg';
 
 process.env.NODE_TLS_REJECT_UNAUTHORIZED = '0';
 
+const { Pool } = pg;
 const PORT = process.env.PORT || 3000;
 const ROOT = process.cwd();
-const DATA_DIR = process.env.DATA_DIR || path.join(ROOT, 'data');
-const DB_FILE = path.join(DATA_DIR, 'db.json');
-
 const OAUTH_URL = 'https://ngw.devices.sberbank.ru:9443/api/v2/oauth';
 const BASES = ['https://api.giga.chat/v1', 'https://gigachat.devices.sberbank.ru/api/v1'];
 
-const DEFAULT_CATS = [
-  {id:'food',name:'Продукты',icon:'🛒',limit:0,kw:['продукт','пятёрочка','пятерочка','магнит','лента','перекрёсток','ашан','вкусвилл','самокат','дикси','светофор']},
-  {id:'cafe',name:'Кафе',icon:'☕',limit:0,kw:['кофе','кафе','ресторан','макдак','kfc','бургер','обед','ужин','шаурма','пицца','бар']},
-  {id:'transport',name:'Транспорт',icon:'🚕',limit:0,kw:['такси','метро','бензин','заправка','автобус','карш','парковка','лукойл','газпромнефть']},
-  {id:'utility',name:'ЖКХ / связь',icon:'🏠',limit:0,kw:['жкх','квартплата','свет','вода','газ','интернет','связь','мтс','билайн','мегафон','теле2']},
-  {id:'health',name:'Здоровье',icon:'💊',limit:0,kw:['аптека','врач','анализ','больниц','лекарств','стоматолог']},
-  {id:'fun',name:'Развлечения',icon:'🎬',limit:0,kw:['кино','игра','подписка','спорт','зал','концерт','spotify','youtube']},
-  {id:'shop',name:'Покупки',icon:'🛍️',limit:0,kw:['одежда','кроссовки','техника','озон','wildberries','вайлдберриз','маркет']},
-  {id:'other',name:'Прочее',icon:'📦',limit:0,kw:[]}
-];
+let tokenCache = { token: '', exp: 0 };
+let db = null;
 
-function defaultState() {
-  return { income: 0, cats: JSON.parse(JSON.stringify(DEFAULT_CATS)), tx: [], onboarded: false };
-}
-
-/* ================= DB ================= */
-function loadDb() {
+/* ================= DB (Neon) ================= */
+async function initDb() {
+  const url = (process.env.DATABASE_URL || '').trim();
+  if (!url) {
+    console.error('❌ DATABASE_URL не задан');
+    return null;
+  }
   try {
-    if (!fs.existsSync(DATA_DIR)) fs.mkdirSync(DATA_DIR, { recursive: true });
-    if (!fs.existsSync(DB_FILE)) return { users: [], sessions: {} };
-    const db = JSON.parse(fs.readFileSync(DB_FILE, 'utf8'));
-    if (!Array.isArray(db.users)) db.users = [];
-    if (!db.sessions || typeof db.sessions !== 'object') db.sessions = {};
-    return db;
+    const pool = new Pool({
+      connectionString: url,
+      ssl: { rejectUnauthorized: false },
+      max: 5
+    });
+    await pool.query(`
+      CREATE TABLE IF NOT EXISTS users (
+        email TEXT PRIMARY KEY,
+        pass_hash TEXT NOT NULL,
+        created_at TIMESTAMPTZ DEFAULT NOW()
+      )
+    `);
+    await pool.query(`
+      CREATE TABLE IF NOT EXISTS sessions (
+        sid TEXT PRIMARY KEY,
+        email TEXT NOT NULL,
+        expires_at TIMESTAMPTZ NOT NULL
+      )
+    `);
+    await pool.query(`
+      CREATE TABLE IF NOT EXISTS budget_state (
+        user_id TEXT PRIMARY KEY,
+        state JSONB NOT NULL,
+        updated_at TIMESTAMPTZ DEFAULT NOW()
+      )
+    `);
+    console.log('✅ Neon PostgreSQL подключена');
+    return pool;
   } catch (e) {
-    return { users: [], sessions: {} };
+    console.error('❌ Ошибка подключения к Neon:', e.message);
+    return null;
   }
 }
+const dbReady = initDb();
 
-function saveDb(db) {
-  try {
-    if (!fs.existsSync(DATA_DIR)) fs.mkdirSync(DATA_DIR, { recursive: true });
-    const tmp = DB_FILE + '.tmp';
-    fs.writeFileSync(tmp, JSON.stringify(db, null, 2));
-    fs.renameSync(tmp, DB_FILE);
-  } catch (e) {
-    console.error('DB save error:', e.message);
-  }
+/* ================= AUTH HELPERS ================= */
+function hashPassword(password) {
+  const salt = crypto.randomBytes(16).toString('hex');
+  const hash = crypto.scryptSync(password, salt, 32).toString('hex');
+  return `${salt}:${hash}`;
 }
-
-let db = loadDb();
-
-function hashPassword(password, salt) {
-  return crypto.scryptSync(password, salt, 32).toString('hex');
+function verifyPassword(password, stored) {
+  const [salt, hash] = String(stored).split(':');
+  if (!salt || !hash) return false;
+  const check = crypto.scryptSync(password, salt, 32).toString('hex');
+  return crypto.timingSafeEqual(Buffer.from(hash, 'hex'), Buffer.from(check, 'hex'));
 }
-
 function parseCookies(req) {
   const out = {};
   const raw = req.headers.cookie || '';
-  raw.split(';').forEach(p => {
-    const i = p.indexOf('=');
-    if (i > 0) out[p.slice(0, i).trim()] = decodeURIComponent(p.slice(i + 1).trim());
+  raw.split(';').forEach(part => {
+    const i = part.indexOf('=');
+    if (i > -1) out[part.slice(0, i).trim()] = decodeURIComponent(part.slice(i + 1).trim());
   });
   return out;
 }
-
-function isHttps(req) {
-  return req.headers['x-forwarded-proto'] === 'https' || process.env.COOKIE_SECURE === '1';
+function setCookie(res, name, value, maxAge = 2592000) {
+  res.setHeader('Set-Cookie', `${name}=${encodeURIComponent(value)}; HttpOnly; Path=/; SameSite=Lax; Max-Age=${maxAge}`);
 }
-
-function cookieHeader(req, sid) {
-  const secure = isHttps(req) ? '; Secure' : '';
-  return `sid=${sid}; HttpOnly; Path=/; SameSite=Lax; Max-Age=${30 * 24 * 3600}${secure}`;
+function clearCookie(res, name) {
+  res.setHeader('Set-Cookie', `${name}=; HttpOnly; Path=/; SameSite=Lax; Max-Age=0`);
 }
-
-function createSession(user) {
-  const sid = crypto.randomBytes(24).toString('hex');
-  db.sessions[sid] = { userId: user.id, exp: Date.now() + 30 * 24 * 3600 * 1000 };
-  for (const k of Object.keys(db.sessions)) {
-    if (db.sessions[k].exp < Date.now()) delete db.sessions[k];
-  }
-  saveDb(db);
-  return sid;
+async function readJson(req) {
+  let body = '';
+  for await (const chunk of req) body += chunk;
+  if (!body) return {};
+  return JSON.parse(body);
 }
-
-function getAuthUser(req) {
-  const cookies = parseCookies(req);
-  const sid = cookies.sid;
+async function getSessionUser(req) {
+  const pool = await dbReady;
+  if (!pool) return null;
+  const sid = parseCookies(req).sid;
   if (!sid) return null;
-  const s = db.sessions[sid];
-  if (!s || s.exp < Date.now()) return null;
-  return db.users.find(u => u.id === s.userId) || null;
-}
-
-function readBody(req) {
-  return new Promise((resolve, reject) => {
-    let body = '';
-    req.on('data', c => { body += c; if (body.length > 15 * 1024 * 1024) reject(new Error('too large')); });
-    req.on('end', () => resolve(body));
-    req.on('error', reject);
-  });
-}
-
-function json(res, code, obj, extraHeaders = {}) {
-  res.writeHead(code, { 'Content-Type': 'application/json; charset=utf-8', ...extraHeaders });
-  res.end(JSON.stringify(obj));
+  const { rows } = await pool.query(
+    `SELECT email FROM sessions WHERE sid=$1 AND expires_at > NOW()`,
+    [sid]
+  );
+  return rows[0]?.email || null;
 }
 
 /* ================= GIGACHAT ================= */
-let tokenCache = { token: '', exp: 0 };
-
 async function getToken(authKey) {
   if (tokenCache.token && Date.now() < tokenCache.exp - 60000) return tokenCache.token;
   const res = await fetch(OAUTH_URL, {
@@ -129,7 +119,10 @@ async function getToken(authKey) {
   const text = await res.text();
   if (!res.ok) throw new Error(`OAuth ${res.status}: ${text.slice(0, 300)}`);
   const data = JSON.parse(text);
-  tokenCache = { token: data.access_token, exp: data.expires_at || (Date.now() + 25 * 60000) };
+  tokenCache = {
+    token: data.access_token,
+    exp: data.expires_at || (Date.now() + 25 * 60000)
+  };
   return tokenCache.token;
 }
 
@@ -148,27 +141,20 @@ async function apiFetch(pathname, token, options = {}) {
   throw lastErr;
 }
 
-async function uploadFile(token, buf, mimeType) {
+async function recognize({ authKey, model, base64, mimeType, cats }) {
+  const token = await getToken(authKey);
+  const buf = Buffer.from(base64, 'base64');
+
   const form = new FormData();
   form.append('file', new Blob([buf], { type: mimeType || 'image/jpeg' }), 'screen.jpg');
   form.append('purpose', 'general');
   const up = await apiFetch('/files', token, { method: 'POST', body: form });
-  const text = await up.text();
-  if (!up.ok) throw new Error(`Upload ${up.status}: ${text.slice(0, 300)}`);
-  const file = JSON.parse(text);
-  if (!file.id) throw new Error('Нет file_id в ответе: ' + text.slice(0, 200));
-  return file.id;
-}
-
-async function recognize({ authKey, model, base64, mimeType, cats }) {
-  const token = await getToken(authKey);
-  const buf = Buffer.from(base64, 'base64');
-  const fileId = await uploadFile(token, buf, mimeType);
+  if (!up.ok) throw new Error(`Upload ${up.status}: ${(await up.text()).slice(0,300)}`);
+  const file = await up.json();
+  if (!file.id) throw new Error('Нет file_id в ответе: ' + JSON.stringify(file));
 
   const today = new Date().toISOString().slice(0, 10);
-  const catList = (cats || []).map(c =>
-    `${c.id} (${c.name}${c.kw && c.kw.length ? '; слова: ' + c.kw.join(', ') : ''})`
-  ).join(' | ');
+  const catList = (cats || []).map(c => `${c.id} (${c.name}${c.kw&&c.kw.length?'; слова: '+c.kw.join(', '):''})`).join(' | ');
   const prompt = `Ты — парсер банковских транзакций. На изображении скриншот истории операций банка или список покупок.
 
 Извлеки ВСЕ списания (расходы). Для каждой операции верни:
@@ -187,129 +173,54 @@ async function recognize({ authKey, model, base64, mimeType, cats }) {
 Верни СТРОГО JSON без markdown:
 {"transactions":[{"amount":number,"merchant":string,"category":string,"date":string,"note":string}]}`;
 
-  const models = [...new Set([
-    model, 'GigaChat-2-Max', 'GigaChat-2', 'GigaChat-2-Pro',
-    'GigaChat-Max', 'GigaChat', 'gigachat-2-max', 'gigachat'
-  ].filter(Boolean))];
-
-  const dataUrl = `data:${mimeType || 'image/jpeg'};base64,${base64}`;
-
-  const attempts = [
-    (m) => ({
-      model: m, temperature: 0.1,
-      messages: [{ role: 'user', content: prompt, attachments: [fileId] }]
-    }),
-    (m) => ({
-      model: m, temperature: 0.1,
-      messages: [{ role: 'user', content: prompt, attachments: [{ file_id: fileId }] }]
-    }),
-    (m) => ({
-      model: m, temperature: 0.1,
-      messages: [{
-        role: 'user',
-        content: [
-          { type: 'text', text: prompt },
-          { type: 'image_url', image_url: { url: dataUrl } }
-        ]
-      }]
-    })
-  ];
+  const models = [...new Set([model, 'GigaChat-2-Max', 'GigaChat-2', 'GigaChat-2-Pro', 'GigaChat-Max', 'GigaChat'].filter(Boolean))];
 
   let lastErr = '';
   for (const m of models) {
-    for (let i = 0; i < attempts.length; i++) {
-      const payload = attempts[i](m);
-      const chatRes = await apiFetch('/chat/completions', token, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(payload)
-      });
-      const chatText = await chatRes.text();
-      if (!chatRes.ok) {
-        lastErr = `${m}/fmt${i + 1}: ${chatRes.status} ${chatText.slice(0, 180)}`;
-        continue;
-      }
-      let chat;
-      try { chat = JSON.parse(chatText); } catch { lastErr = 'bad json'; continue; }
-      const answer = chat.choices?.[0]?.message?.content || '';
-      if (!answer) { lastErr = `${m}: empty answer`; continue; }
-
-      const cleaned = String(answer).replace(/```json/gi, '').replace(/```/g, '').trim();
-      let parsed;
-      try { parsed = JSON.parse(cleaned); }
-      catch {
-        const mm = cleaned.match(/\{[\s\S]*\}/);
-        if (!mm) { lastErr = 'not JSON: ' + answer.slice(0, 120); continue; }
-        try { parsed = JSON.parse(mm[0]); } catch { lastErr = 'not JSON'; continue; }
-      }
-      const arr = Array.isArray(parsed.transactions) ? parsed.transactions : (Array.isArray(parsed) ? parsed : []);
-      return arr.map(t => ({
-        amount: Math.abs(parseFloat(String(t.amount).replace(',', '.')) || 0),
-        merchant: String(t.merchant || '').trim(),
-        category: t.category || 'other',
-        date: String(t.date || today).slice(0, 10),
-        note: String(t.note || '').trim()
-      })).filter(t => t.amount >= 1);
+    const chatRes = await apiFetch('/chat/completions', token, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        model: m,
+        temperature: 0.1,
+        messages: [{
+          role: 'user',
+          content: prompt,
+          attachments: [file.id]
+        }]
+      })
+    });
+    const chatText = await chatRes.text();
+    if (!chatRes.ok) {
+      lastErr = `${m}: ${chatRes.status} ${chatText.slice(0, 180)}`;
+      continue;
     }
+    let chat;
+    try { chat = JSON.parse(chatText); } catch { lastErr = 'bad json'; continue; }
+    const answer = chat.choices?.[0]?.message?.content || '';
+    if (!answer) { lastErr = `${m}: empty answer`; continue; }
+
+    const cleaned = String(answer).replace(/```json/gi, '').replace(/```/g, '').trim();
+    let parsed;
+    try { parsed = JSON.parse(cleaned); }
+    catch {
+      const mm = cleaned.match(/\{[\s\S]*\}/);
+      if (!mm) { lastErr = 'not JSON: ' + answer.slice(0, 120); continue; }
+      try { parsed = JSON.parse(mm[0]); } catch { lastErr = 'not JSON'; continue; }
+    }
+    const arr = Array.isArray(parsed.transactions) ? parsed.transactions : (Array.isArray(parsed) ? parsed : []);
+    return arr.map(t => ({
+      amount: Math.abs(parseFloat(String(t.amount).replace(',', '.')) || 0),
+      merchant: String(t.merchant || '').trim(),
+      category: t.category || 'other',
+      date: String(t.date || today).slice(0, 10),
+      note: String(t.note || '').trim()
+    })).filter(t => t.amount >= 1);
   }
   throw new Error('GigaChat не смог обработать: ' + lastErr);
 }
 
-/* ================= YANDEX OAUTH ================= */
-function publicBaseUrl(req) {
-  const proto = req.headers['x-forwarded-proto'] || 'http';
-  const host = req.headers['x-forwarded-host'] || req.headers.host;
-  return `${proto}://${host}`;
-}
-
-async function handleYandexCallback(req, res, urlObj) {
-  const clientId = process.env.YANDEX_CLIENT_ID;
-  const clientSecret = process.env.YANDEX_CLIENT_SECRET;
-  const code = urlObj.searchParams.get('code');
-  const redirectUri = process.env.YANDEX_REDIRECT_URI || `${publicBaseUrl(req)}/api/auth/yandex/callback`;
-
-  if (!clientId || !clientSecret || !code) {
-    res.writeHead(302, { Location: '/?auth_error=yandex' });
-    res.end();
-    return;
-  }
-
-  try {
-    const tr = await fetch('https://oauth.yandex.ru/token', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
-      body: new URLSearchParams({
-        grant_type: 'authorization_code',
-        code, client_id: clientId, client_secret: clientSecret, redirect_uri: redirectUri
-      })
-    });
-    const tdata = await tr.json();
-    if (!tdata.access_token) throw new Error('no access_token');
-
-    const ir = await fetch('https://login.yandex.ru/info?format=json', {
-      headers: { Authorization: 'OAuth ' + tdata.access_token }
-    });
-    const info = await ir.json();
-    const email = (info.default_email || (info.login ? info.login + '@yandex.ru' : '')).toLowerCase();
-    if (!email) throw new Error('no email');
-
-    let user = db.users.find(u => u.email === email);
-    if (!user) {
-      user = { id: crypto.randomUUID(), email, provider: 'yandex', state: defaultState(), createdAt: Date.now() };
-      db.users.push(user);
-      saveDb(db);
-    }
-    const sid = createSession(user);
-    res.writeHead(302, { 'Set-Cookie': cookieHeader(req, sid), 'Location': '/' });
-    res.end();
-  } catch (e) {
-    console.error('Yandex auth error:', e.message);
-    res.writeHead(302, { Location: '/?auth_error=yandex' });
-    res.end();
-  }
-}
-
-/* ================= HTTP ================= */
+/* ================= HTTP SERVER ================= */
 const MIME = {
   '.html': 'text/html; charset=utf-8',
   '.js': 'text/javascript; charset=utf-8',
@@ -324,136 +235,164 @@ const MIME = {
 
 const server = http.createServer(async (req, res) => {
   res.setHeader('Access-Control-Allow-Origin', '*');
-  res.setHeader('Access-Control-Allow-Headers', 'Content-Type');
+  res.setHeader('Access-Control-Allow-Headers', 'Content-Type, x-giga-key, x-giga-model');
   res.setHeader('Access-Control-Allow-Methods', 'GET, POST, PUT, OPTIONS');
   if (req.method === 'OPTIONS') { res.writeHead(204); res.end(); return; }
 
-  const urlObj = new URL(req.url, 'http://localhost');
-  const pathname = decodeURIComponent(urlObj.pathname);
+  const urlPath = req.url.split('?')[0];
 
-  if (req.method === 'GET' && pathname === '/api/config') {
-    return json(res, 200, {
-      hasEnvKey: !!process.env.GIGACHAT_AUTH_KEY,
-      yandexAuth: !!(process.env.YANDEX_CLIENT_ID && process.env.YANDEX_CLIENT_SECRET)
-    });
+  /* ---------- CONFIG ---------- */
+  if (req.method === 'GET' && urlPath === '/api/config') {
+    res.writeHead(200, { 'Content-Type': 'application/json; charset=utf-8' });
+    res.end(JSON.stringify({ yandexAuth: false, hasEnvKey: !!process.env.GIGACHAT_AUTH_KEY }));
+    return;
   }
 
-  if (req.method === 'POST' && pathname === '/api/auth/register') {
+  /* ---------- AUTH ---------- */
+  if (req.method === 'POST' && urlPath === '/api/auth/register') {
     try {
-      const body = JSON.parse(await readBody(req));
-      const email = String(body.email || '').trim().toLowerCase();
-      const password = String(body.password || '');
-      if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return json(res, 400, { error: 'Некорректная почта' });
-      if (password.length < 4) return json(res, 400, { error: 'Пароль минимум 4 символа' });
-      if (db.users.some(u => u.email === email)) return json(res, 400, { error: 'Пользователь с такой почтой уже существует' });
+      const pool = await dbReady;
+      if (!pool) throw new Error('БД недоступна');
+      const { email, password } = await readJson(req);
+      const em = String(email || '').trim().toLowerCase();
+      if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(em)) throw new Error('Некорректная почта');
+      if (!password || password.length < 4) throw new Error('Пароль минимум 4 символа');
 
-      const salt = crypto.randomBytes(16).toString('hex');
-      const user = {
-        id: crypto.randomUUID(),
-        email,
-        provider: 'email',
-        salt,
-        passHash: hashPassword(password, salt),
-        state: defaultState(),
-        createdAt: Date.now()
-      };
-      db.users.push(user);
-      saveDb(db);
+      const exists = await pool.query('SELECT email FROM users WHERE email=$1', [em]);
+      if (exists.rows.length) throw new Error('Пользователь уже существует');
 
-      const sid = createSession(user);
-      return json(res, 200,
-        { user: { id: user.id, email: user.email }, state: user.state },
-        { 'Set-Cookie': cookieHeader(req, sid) });
+      const passHash = hashPassword(password);
+      await pool.query('INSERT INTO users (email, pass_hash) VALUES ($1, $2)', [em, passHash]);
+
+      const sid = crypto.randomBytes(32).toString('hex');
+      const expires = new Date(Date.now() + 30 * 24 * 3600 * 1000);
+      await pool.query('INSERT INTO sessions (sid, email, expires_at) VALUES ($1, $2, $3)', [sid, em, expires]);
+
+      const st = await pool.query('SELECT state FROM budget_state WHERE user_id=$1', [em]);
+      setCookie(res, 'sid', sid);
+      res.writeHead(200, { 'Content-Type': 'application/json; charset=utf-8' });
+      res.end(JSON.stringify({ user: { email: em }, state: st.rows[0]?.state || null }));
     } catch (e) {
-      return json(res, 500, { error: e.message });
+      res.writeHead(400, { 'Content-Type': 'application/json; charset=utf-8' });
+      res.end(JSON.stringify({ error: e.message }));
     }
+    return;
   }
 
-  if (req.method === 'POST' && pathname === '/api/auth/login') {
+  if (req.method === 'POST' && urlPath === '/api/auth/login') {
     try {
-      const body = JSON.parse(await readBody(req));
-      const email = String(body.email || '').trim().toLowerCase();
-      const password = String(body.password || '');
-      const user = db.users.find(u => u.email === email && u.provider === 'email');
-      if (!user) return json(res, 400, { error: 'Неверная почта или пароль' });
-      const hash = hashPassword(password, user.salt);
-      if (hash !== user.passHash) return json(res, 400, { error: 'Неверная почта или пароль' });
+      const pool = await dbReady;
+      if (!pool) throw new Error('БД недоступна');
+      const { email, password } = await readJson(req);
+      const em = String(email || '').trim().toLowerCase();
+      const { rows } = await pool.query('SELECT email, pass_hash FROM users WHERE email=$1', [em]);
+      if (!rows.length || !verifyPassword(password, rows[0].pass_hash)) {
+        throw new Error('Неверная почта или пароль');
+      }
 
-      const sid = createSession(user);
-      return json(res, 200,
-        { user: { id: user.id, email: user.email }, state: user.state },
-        { 'Set-Cookie': cookieHeader(req, sid) });
+      const sid = crypto.randomBytes(32).toString('hex');
+      const expires = new Date(Date.now() + 30 * 24 * 3600 * 1000);
+      await pool.query('INSERT INTO sessions (sid, email, expires_at) VALUES ($1, $2, $3)', [sid, em, expires]);
+
+      const st = await pool.query('SELECT state FROM budget_state WHERE user_id=$1', [em]);
+      setCookie(res, 'sid', sid);
+      res.writeHead(200, { 'Content-Type': 'application/json; charset=utf-8' });
+      res.end(JSON.stringify({ user: { email: em }, state: st.rows[0]?.state || null }));
     } catch (e) {
-      return json(res, 500, { error: e.message });
+      res.writeHead(400, { 'Content-Type': 'application/json; charset=utf-8' });
+      res.end(JSON.stringify({ error: e.message }));
     }
+    return;
   }
 
-  if (req.method === 'POST' && pathname === '/api/auth/logout') {
-    const cookies = parseCookies(req);
-    if (cookies.sid) { delete db.sessions[cookies.sid]; saveDb(db); }
-    return json(res, 200, { ok: true }, { 'Set-Cookie': 'sid=; HttpOnly; Path=/; Max-Age=0' });
-  }
-
-  if (req.method === 'GET' && pathname === '/api/auth/me') {
-    const user = getAuthUser(req);
-    if (!user) return json(res, 401, { error: 'Не авторизован' });
-    return json(res, 200, { user: { id: user.id, email: user.email }, state: user.state });
-  }
-
-  if (req.method === 'GET' && pathname === '/api/auth/yandex') {
-    const clientId = process.env.YANDEX_CLIENT_ID;
-    if (!clientId) return json(res, 400, { error: 'Яндекс OAuth не настроен' });
-    const redirectUri = process.env.YANDEX_REDIRECT_URI || `${publicBaseUrl(req)}/api/auth/yandex/callback`;
-    const authUrl = 'https://oauth.yandex.ru/authorize?' + new URLSearchParams({
-      response_type: 'code', client_id: clientId, redirect_uri: redirectUri
-    }).toString();
-    res.writeHead(302, { Location: authUrl });
-    return res.end();
-  }
-  if (req.method === 'GET' && pathname === '/api/auth/yandex/callback') {
-    return handleYandexCallback(req, res, urlObj);
-  }
-
-  if (req.method === 'PUT' && pathname === '/api/state') {
-    const user = getAuthUser(req);
-    if (!user) return json(res, 401, { error: 'Не авторизован' });
+  if (req.method === 'GET' && urlPath === '/api/auth/me') {
     try {
-      const body = JSON.parse(await readBody(req));
-      if (!body.state || typeof body.state !== 'object') return json(res, 400, { error: 'bad state' });
-      user.state = body.state;
-      saveDb(db);
-      return json(res, 200, { ok: true });
+      const pool = await dbReady;
+      if (!pool) throw new Error('БД недоступна');
+      const em = await getSessionUser(req);
+      if (!em) { res.writeHead(401, { 'Content-Type': 'application/json' }); res.end(JSON.stringify({ error: 'Не авторизован' })); return; }
+      const st = await pool.query('SELECT state FROM budget_state WHERE user_id=$1', [em]);
+      res.writeHead(200, { 'Content-Type': 'application/json; charset=utf-8' });
+      res.end(JSON.stringify({ user: { email: em }, state: st.rows[0]?.state || null }));
     } catch (e) {
-      return json(res, 500, { error: e.message });
+      res.writeHead(500, { 'Content-Type': 'application/json; charset=utf-8' });
+      res.end(JSON.stringify({ error: e.message }));
     }
+    return;
   }
 
-  if (req.method === 'POST' && pathname === '/api/gigachat') {
-    const user = getAuthUser(req);
-    if (!user && process.env.ALLOW_ANON_GIGACHAT !== '1') {
-      return json(res, 401, { error: 'Войдите в аккаунт, чтобы использовать ИИ' });
+  if (req.method === 'POST' && urlPath === '/api/auth/logout') {
+    const sid = parseCookies(req).sid;
+    if (sid) {
+      try {
+        const pool = await dbReady;
+        if (pool) await pool.query('DELETE FROM sessions WHERE sid=$1', [sid]);
+      } catch {}
     }
+    clearCookie(res, 'sid');
+    res.writeHead(200, { 'Content-Type': 'application/json' });
+    res.end(JSON.stringify({ ok: true }));
+    return;
+  }
+
+  /* ---------- STATE SYNC ---------- */
+  if (req.method === 'GET' && urlPath === '/api/state') {
+    const pool = await dbReady;
+    if (!pool) { res.writeHead(503); res.end(JSON.stringify({ error: 'БД недоступна' })); return; }
+    const em = await getSessionUser(req);
+    if (!em) { res.writeHead(401); res.end(JSON.stringify({ error: 'Не авторизован' })); return; }
+    const { rows } = await pool.query('SELECT state FROM budget_state WHERE user_id=$1', [em]);
+    res.writeHead(200, { 'Content-Type': 'application/json; charset=utf-8' });
+    res.end(JSON.stringify({ state: rows[0]?.state || null }));
+    return;
+  }
+
+  if (req.method === 'PUT' && urlPath === '/api/state') {
     try {
-      const data = JSON.parse(await readBody(req));
-      const authKey = process.env.GIGACHAT_AUTH_KEY;
-      if (!authKey) throw new Error('Не задан GIGACHAT_AUTH_KEY в Layero');
+      const pool = await dbReady;
+      if (!pool) throw new Error('БД недоступна');
+      const em = await getSessionUser(req);
+      if (!em) { res.writeHead(401); res.end(JSON.stringify({ error: 'Не авторизован' })); return; }
+      const { state } = await readJson(req);
+      await pool.query(
+        `INSERT INTO budget_state (user_id, state, updated_at) VALUES ($1, $2, NOW())
+         ON CONFLICT (user_id) DO UPDATE SET state=$2, updated_at=NOW()`,
+        [em, JSON.stringify(state || {})]
+      );
+      res.writeHead(200, { 'Content-Type': 'application/json; charset=utf-8' });
+      res.end(JSON.stringify({ ok: true }));
+    } catch (e) {
+      res.writeHead(500, { 'Content-Type': 'application/json; charset=utf-8' });
+      res.end(JSON.stringify({ error: e.message }));
+    }
+    return;
+  }
+
+  /* ---------- GIGACHAT ---------- */
+  if (req.method === 'POST' && urlPath === '/api/gigachat') {
+    try {
+      const data = await readJson(req);
+      const authKey = process.env.GIGACHAT_AUTH_KEY || req.headers['x-giga-key'] || data.authKey;
+      const model = req.headers['x-giga-model'] || data.model || 'GigaChat-2-Max';
+      if (!authKey || authKey === 'env') throw new Error('Не задан GIGACHAT_AUTH_KEY в Layero');
       const txs = await recognize({
-        authKey,
-        model: process.env.GIGACHAT_MODEL || 'GigaChat-2-Max',
+        authKey, model,
         base64: data.base64,
         mimeType: data.mimeType,
         cats: data.cats || []
       });
-      return json(res, 200, { transactions: txs });
+      res.writeHead(200, { 'Content-Type': 'application/json; charset=utf-8' });
+      res.end(JSON.stringify({ transactions: txs }));
     } catch (e) {
-      return json(res, 500, { error: e.message });
+      res.writeHead(500, { 'Content-Type': 'application/json; charset=utf-8' });
+      res.end(JSON.stringify({ error: e.message }));
     }
+    return;
   }
 
-  let rel = pathname === '/' ? '/index.html' : pathname;
-  const filePath = path.join(ROOT, path.normalize(rel));
-  if (!filePath.startsWith(ROOT)) { res.writeHead(403); res.end('Forbidden'); return; }
-
+  /* ---------- STATIC ---------- */
+  let filePath = path.join(ROOT, decodeURIComponent(urlPath));
+  if (filePath.endsWith(path.sep) || urlPath === '/') filePath = path.join(ROOT, 'index.html');
   fs.readFile(filePath, (err, data) => {
     if (err) { res.writeHead(404); res.end('Not found'); return; }
     const ext = path.extname(filePath).toLowerCase();
@@ -463,5 +402,5 @@ const server = http.createServer(async (req, res) => {
 });
 
 server.listen(PORT, '0.0.0.0', () => {
-  console.log(`✅ Сервер запущен на порту ${PORT}, БД: ${DB_FILE}`);
+  console.log(`✅ Сервер запущен на порту ${PORT}`);
 });
