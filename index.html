@@ -9,7 +9,6 @@
 <title>Бюджет</title>
 <link rel="manifest" href="./manifest.webmanifest">
 <link rel="icon" href="./icon.svg">
-<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
 <style>
 :root{
   --bg:#F7F3EC; --bg-soft:#EFE7DC; --card:#FFFDF9; --card2:#F5EEE4;
@@ -124,7 +123,12 @@ header{display:flex;justify-content:space-between;align-items:center;margin-bott
 .filters{display:flex;gap:8px;margin-bottom:12px;flex-wrap:wrap}
 .filters select{flex:1;min-width:130px;background:#fff;border:1.5px solid var(--border-strong);
   color:var(--text);border-radius:12px;padding:10px 12px;font-size:14px;font-family:inherit;outline:none}
-canvas#monthlyChart{width:100%;height:220px}
+
+/* Отдельная страница статистики */
+#statsPage{position:fixed;inset:0;z-index:50;background:var(--bg);overflow:auto}
+.stats-inner{max-width:720px;margin:0 auto;padding:16px 14px 40px}
+#statsPage header{margin-bottom:14px}
+canvas#monthlyChart{width:100%;height:100%;display:block}
 </style>
 </head>
 <body>
@@ -155,16 +159,13 @@ canvas#monthlyChart{width:100%;height:220px}
     <div class="brand">💰 Бюджет</div>
     <div class="header-right">
       <div class="user-pill" id="userPill"></div>
+      <button class="icon-btn" id="btnStats" title="Статистика">📊</button>
       <button class="icon-btn" id="btnSettings" title="Настройки">⚙️</button>
     </div>
   </header>
 
   <section class="card hero" id="hero"></section>
   <section class="card"><h3>Категории</h3><div id="cats"></div></section>
-  <section class="card">
-    <h3>Статистика по месяцам</h3>
-    <canvas id="monthlyChart" height="220"></canvas>
-  </section>
   <section class="card">
     <h3>Последние траты <span class="muted small" style="font-weight:500">— нажмите для редактирования</span></h3>
     <div class="filters">
@@ -179,6 +180,41 @@ canvas#monthlyChart{width:100%;height:220px}
   <div class="sheet" id="sheet">
     <div class="sheet-handle"></div>
     <div id="sheetBody"></div>
+  </div>
+</div>
+
+<!-- ОТДЕЛЬНАЯ СТРАНИЦА СТАТИСТИКИ -->
+<div id="statsPage" hidden>
+  <div class="stats-inner">
+    <header>
+      <div style="display:flex;align-items:center;gap:10px">
+        <button class="icon-btn" id="statsBack" type="button" title="Назад">←</button>
+        <div class="brand">📊 Статистика</div>
+      </div>
+      <select id="statsPeriod" style="max-width:150px">
+        <option value="6" selected>6 месяцев</option>
+        <option value="12">12 месяцев</option>
+        <option value="0">Все месяцы</option>
+      </select>
+    </header>
+
+    <section class="card">
+      <div class="muted">Всего трат за период</div>
+      <div id="statsTotal" style="font-size:32px;font-weight:800;margin:6px 0;letter-spacing:-.5px">0 ₽</div>
+      <div class="muted small" id="statsSub"></div>
+    </section>
+
+    <section class="card">
+      <h3>Траты по месяцам</h3>
+      <div style="position:relative;height:260px">
+        <canvas id="monthlyChart"></canvas>
+      </div>
+    </section>
+
+    <section class="card">
+      <h3>По категориям за период</h3>
+      <div id="statsCats"></div>
+    </section>
   </div>
 </div>
 
@@ -476,12 +512,25 @@ async function handleFile(file){
   showPreview(parsed);
 }
 
+let activeRec = null;
+
+function stopVoice(){
+  if (activeRec) {
+    try { activeRec.stop(); } catch(e){}
+    activeRec = null;
+  }
+  const btn = $('#mic');
+  if (btn) btn.textContent = '🎤 Скажи трату';
+}
+
 function openSheet(html){
+  stopVoice();
   $('#sheetBody').innerHTML=html;
   $('#sheet').classList.add('open');
   $('#backdrop').classList.add('open');
 }
 function closeSheet(){
+  stopVoice();
   $('#sheet').classList.remove('open');
   $('#backdrop').classList.remove('open');
 }
@@ -504,7 +553,7 @@ function openAdd(){
     </div>
     <div id="tab-voice" class="tabpane" hidden>
       <button class="btn primary" id="mic" type="button">🎤 Скажи трату</button>
-      <p class="muted small" id="voiceOut" style="margin-top:10px">Например: «кфс 600 такси 700»</p>
+      <p class="muted small" id="voiceOut" style="margin-top:10px">Например: «кфс 600 такси 700 автобус 47»</p>
     </div>
     <div id="tab-photo" class="tabpane" hidden>
       <label class="btn primary file">📎 Выбрать скриншот
@@ -515,6 +564,7 @@ function openAdd(){
     <div id="preview"></div>
   `);
   document.querySelectorAll('.tab').forEach(b=>b.onclick=()=>{
+    stopVoice();
     document.querySelectorAll('.tab').forEach(x=>x.classList.remove('active'));
     b.classList.add('active');
     document.querySelectorAll('.tabpane').forEach(p=>p.hidden=true);
@@ -628,21 +678,105 @@ function renderBatchPreview(){
   };
 }
 
+/* ================= ГОЛОС ================= */
 function startVoice(){
   const SR=window.SpeechRecognition||window.webkitSpeechRecognition;
   const out=$('#voiceOut');
-  if(!SR){ out.textContent='Голос не поддерживается в этом браузере.'; return; }
-  const r=new SR(); r.lang='ru-RU'; r.interimResults=false; r.maxAlternatives=1;
-  out.textContent='Слушаю…';
-  r.onresult=e=>{
-    const t=e.results[0][0].transcript;
-    out.textContent='«'+t+'»';
-    const list=parseTextMulti(t);
-    if(list.length===1) showPreview(list[0]); else showBatchPreview(list);
+  const btn=$('#mic');
+  if(!SR){
+    out.textContent='Голос не поддерживается в этом браузере. Работает в Chrome/Edge/Android.';
+    return;
+  }
+  // Если уже слушаем — останавливаем
+  if(activeRec){
+    stopVoice();
+    out.textContent='Остановлено. Нажми ещё раз, чтобы сказать.';
+    return;
+  }
+
+  const r=new SR();
+  r.lang='ru-RU';
+  r.continuous=false;
+  r.interimResults=true;
+  r.maxAlternatives=1;
+
+  activeRec=r;
+  let finalText='';
+  let lastInterim='';
+  let parsed=false;
+
+  btn.textContent='⏹ Остановить';
+  out.textContent='Слушаю… говори';
+
+  const applyText=(txt)=>{
+    const clean=String(txt||'').trim();
+    if(!clean || parsed) return;
+    parsed=true;
+    out.textContent='«'+clean+'»';
+    const list=parseTextMulti(clean);
+    if(list.length===1) showPreview(list[0]);
+    else showBatchPreview(list);
   };
-  r.onerror=e=>{ out.textContent='Ошибка: '+e.error; };
-  r.onend=()=>{ if(out.textContent==='Слушаю…') out.textContent='Ничего не услышал'; };
-  r.start();
+
+  r.onstart=()=>{
+    out.textContent='Слушаю… говори';
+  };
+
+  r.onresult=e=>{
+    let interim='';
+    for(let i=e.resultIndex;i<e.results.length;i++){
+      const txt=e.results[i][0].transcript;
+      if(e.results[i].isFinal) finalText+=txt;
+      else interim+=txt;
+    }
+    if(interim){
+      lastInterim=interim;
+      if(!finalText) out.textContent='Слушаю… «'+interim.trim()+'»';
+    }
+    if(finalText){
+      applyText(finalText);
+    }
+  };
+
+  r.onerror=e=>{
+    if(activeRec===r) activeRec=null;
+    btn.textContent='🎤 Скажи трату';
+    const err=e.error||'unknown';
+    if(err==='not-allowed' || err==='service-not-allowed'){
+      out.textContent='Нет доступа к микрофону. Разреши микрофон для сайта в настройках браузера.';
+    }else if(err==='no-speech'){
+      out.textContent='Ничего не услышал. Попробуй ещё раз ближе к микрофону.';
+    }else if(err==='audio-capture'){
+      out.textContent='Микрофон не найден.';
+    }else if(err==='network'){
+      out.textContent='Ошибка сети при распознавании речи.';
+    }else if(err==='aborted'){
+      out.textContent='Запись остановлена.';
+    }else{
+      out.textContent='Ошибка голоса: '+err;
+    }
+  };
+
+  r.onend=()=>{
+    if(activeRec===r) activeRec=null;
+    btn.textContent='🎤 Скажи трату';
+    if(finalText){
+      applyText(finalText);
+    }else if(lastInterim){
+      // Если браузер не прислал финальный результат, используем промежуточный
+      applyText(lastInterim);
+    }else if(!parsed && out.textContent==='Слушаю… говори'){
+      out.textContent='Ничего не услышал. Нажми и попробуй ещё раз.';
+    }
+  };
+
+  try{
+    r.start();
+  }catch(e){
+    activeRec=null;
+    btn.textContent='🎤 Скажи трату';
+    out.textContent='Не удалось запустить микрофон: '+e.message;
+  }
 }
 
 function openEdit(txId){
@@ -848,46 +982,101 @@ function exportCsv(){
   URL.revokeObjectURL(url);
 }
 
-function renderChart(){
-  const canvas = document.getElementById('monthlyChart');
-  if (!canvas || !window.Chart) return;
-  const byMonth = {};
-  state.tx.forEach(t => {
-    const ym = t.date.slice(0, 7);
-    byMonth[ym] = (byMonth[ym] || 0) + t.amount;
-  });
-  const months = Object.keys(byMonth).sort().slice(-6);
-  const labels = months.map(m => {
-    const [y, mo] = m.split('-');
-    return `${mo}.${y.slice(2)}`;
-  });
-  const data = months.map(m => byMonth[m]);
+/* ================= СТАТИСТИКА (отдельная страница) ================= */
+let statsChart=null;
 
-  if (window._monthlyChart) window._monthlyChart.destroy();
-  window._monthlyChart = new Chart(canvas, {
-    type: 'bar',
-    data: {
+function renderStats(){
+  const periodSel=$('#statsPeriod');
+  const limit=Number(periodSel?.value||'6')||0;
+
+  const byMonth={};
+  state.tx.forEach(t=>{
+    const ym=t.date.slice(0,7);
+    byMonth[ym]=(byMonth[ym]||0)+t.amount;
+  });
+
+  const allMonths=Object.keys(byMonth).sort();
+  const months=limit ? allMonths.slice(-limit) : allMonths;
+
+  const total=months.reduce((s,m)=>s+byMonth[m],0);
+  $('#statsTotal').textContent=fmt(total);
+  $('#statsSub').textContent=months.length
+    ? `Месяцев: ${months.length} · В среднем: ${fmt(total/months.length)}`
+    : 'Пока нет данных';
+
+  // Категории за выбранный период
+  const monthSet=new Set(months);
+  const byCat={};
+  state.tx.forEach(t=>{
+    if(monthSet.has(t.date.slice(0,7))) byCat[t.catId]=(byCat[t.catId]||0)+t.amount;
+  });
+  const catRows=Object.entries(byCat).sort((a,b)=>b[1]-a[1]);
+  $('#statsCats').innerHTML=catRows.length ? catRows.map(([cid,sum])=>{
+    const c=state.cats.find(x=>x.id===cid)||{icon:'❔',name:'Прочее'};
+    const pct=total?Math.min(100,sum/total*100):0;
+    return `<div class="cat">
+      <div class="cat-head"><span>${c.icon} ${esc(c.name)}</span>
+      <span class="muted" style="font-weight:600">${fmt(sum)} · ${Math.round(pct)}%</span></div>
+      <div class="bar"><i style="width:${pct}%"></i></div>
+    </div>`;
+  }).join('') : '<div class="muted">Нет трат за этот период</div>';
+
+  // График
+  const canvas=$('#monthlyChart');
+  if(!canvas || !window.Chart) return;
+  if(statsChart){ statsChart.destroy(); statsChart=null; }
+
+  const labels=months.map(m=>{
+    const [y,mo]=m.split('-');
+    const names=['янв','фев','мар','апр','май','июн','июл','авг','сен','окт','ноя','дек'];
+    return names[Number(mo)-1]+' '+y.slice(2);
+  });
+  const data=months.map(m=>byMonth[m]);
+
+  statsChart=new Chart(canvas,{
+    type:'bar',
+    data:{
       labels,
-      datasets: [{
-        label: 'Траты, ₽',
+      datasets:[{
+        label:'Траты, ₽',
         data,
-        backgroundColor: 'rgba(212,122,59,0.75)',
-        borderColor: '#D47A3B',
-        borderWidth: 1,
-        borderRadius: 6
+        backgroundColor:'rgba(212,122,59,0.75)',
+        borderColor:'#D47A3B',
+        borderWidth:1,
+        borderRadius:6
       }]
     },
-    options: {
-      responsive: true,
-      maintainAspectRatio: false,
-      plugins: { legend: { display: false } },
-      scales: {
-        y: { beginAtZero: true, ticks: { callback: v => Number(v).toLocaleString('ru-RU') + ' ₽' } }
+    options:{
+      responsive:true,
+      maintainAspectRatio:false,
+      plugins:{ legend:{display:false} },
+      scales:{
+        y:{ beginAtZero:true, ticks:{ callback:v=>Number(v).toLocaleString('ru-RU')+' ₽' } }
       }
     }
   });
 }
 
+async function openStats(){
+  $('#statsPage').hidden=false;
+  if(!window.Chart){
+    $('#statsTotal').textContent='Загрузка графика…';
+    try{
+      await loadScript('https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js');
+    }catch(e){
+      $('#statsTotal').textContent='Ошибка загрузки графика';
+      return;
+    }
+  }
+  renderStats();
+}
+
+function closeStats(){
+  $('#statsPage').hidden=true;
+  if(statsChart){ statsChart.destroy(); statsChart=null; }
+}
+
+/* ================= РЕНДЕР ================= */
 function renderAll(){
   const ym=new Date().toISOString().slice(0,7);
   const mTx=state.tx.filter(t=>t.date.slice(0,7)===ym);
@@ -959,8 +1148,6 @@ function renderAll(){
       </div>
       <div class="amt">−${fmt(t.amount)}</div></div>`;
   }).join(''):'<div class="muted">Пока пусто</div>';
-
-  renderChart();
 }
 
 let authMode='login';
@@ -998,6 +1185,7 @@ async function doLogout(){
   try{ await fetch('/api/auth/logout',{method:'POST',credentials:'same-origin'}); }catch(e){}
   currentUser=null; state=defaultState();
   localStorage.removeItem(KEY);
+  closeStats();
   $('#app').hidden=true; $('#authScreen').hidden=false;
   $('#authPass').value=''; hideAuthError(); closeSheet();
 }
@@ -1036,6 +1224,9 @@ $('#authPass').onkeydown=e=>{ if(e.key==='Enter') submitAuth(); };
 
 $('#fab').onclick=openAdd;
 $('#btnSettings').onclick=openSettings;
+$('#btnStats').onclick=openStats;
+$('#statsBack').onclick=closeStats;
+$('#statsPeriod').onchange=renderStats;
 $('#txs').onclick=e=>{
   const el=e.target.closest('[data-txid]');
   if(el) openEdit(el.dataset.txid);
