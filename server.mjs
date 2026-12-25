@@ -28,7 +28,7 @@ function defaultState() {
   return { income: 0, cats: JSON.parse(JSON.stringify(DEFAULT_CATS)), tx: [], onboarded: false };
 }
 
-/* ================= DB (JSON file, atomic write) ================= */
+/* ================= DB ================= */
 function loadDb() {
   try {
     if (!fs.existsSync(DATA_DIR)) fs.mkdirSync(DATA_DIR, { recursive: true });
@@ -69,10 +69,18 @@ function parseCookies(req) {
   return out;
 }
 
+function isHttps(req) {
+  return req.headers['x-forwarded-proto'] === 'https' || process.env.COOKIE_SECURE === '1';
+}
+
+function cookieHeader(req, sid) {
+  const secure = isHttps(req) ? '; Secure' : '';
+  return `sid=${sid}; HttpOnly; Path=/; SameSite=Lax; Max-Age=${30 * 24 * 3600}${secure}`;
+}
+
 function createSession(user) {
   const sid = crypto.randomBytes(24).toString('hex');
   db.sessions[sid] = { userId: user.id, exp: Date.now() + 30 * 24 * 3600 * 1000 };
-  // чистим просроченные
   for (const k of Object.keys(db.sessions)) {
     if (db.sessions[k].exp < Date.now()) delete db.sessions[k];
   }
@@ -87,10 +95,6 @@ function getAuthUser(req) {
   const s = db.sessions[sid];
   if (!s || s.exp < Date.now()) return null;
   return db.users.find(u => u.id === s.userId) || null;
-}
-
-function cookieHeader(sid) {
-  return `sid=${sid}; HttpOnly; Path=/; SameSite=Lax; Max-Age=${30 * 24 * 3600}`;
 }
 
 function readBody(req) {
@@ -192,18 +196,15 @@ async function recognize({ authKey, model, base64, mimeType, cats }) {
 
   const attempts = [
     (m) => ({
-      model: m,
-      temperature: 0.1,
+      model: m, temperature: 0.1,
       messages: [{ role: 'user', content: prompt, attachments: [fileId] }]
     }),
     (m) => ({
-      model: m,
-      temperature: 0.1,
+      model: m, temperature: 0.1,
       messages: [{ role: 'user', content: prompt, attachments: [{ file_id: fileId }] }]
     }),
     (m) => ({
-      model: m,
-      temperature: 0.1,
+      model: m, temperature: 0.1,
       messages: [{
         role: 'user',
         content: [
@@ -254,7 +255,7 @@ async function recognize({ authKey, model, base64, mimeType, cats }) {
   throw new Error('GigaChat не смог обработать: ' + lastErr);
 }
 
-/* ================= YANDEX OAUTH (опционально) ================= */
+/* ================= YANDEX OAUTH ================= */
 function publicBaseUrl(req) {
   const proto = req.headers['x-forwarded-proto'] || 'http';
   const host = req.headers['x-forwarded-host'] || req.headers.host;
@@ -279,10 +280,7 @@ async function handleYandexCallback(req, res, urlObj) {
       headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
       body: new URLSearchParams({
         grant_type: 'authorization_code',
-        code,
-        client_id: clientId,
-        client_secret: clientSecret,
-        redirect_uri: redirectUri
+        code, client_id: clientId, client_secret: clientSecret, redirect_uri: redirectUri
       })
     });
     const tdata = await tr.json();
@@ -297,20 +295,12 @@ async function handleYandexCallback(req, res, urlObj) {
 
     let user = db.users.find(u => u.email === email);
     if (!user) {
-      user = {
-        id: crypto.randomUUID(),
-        email,
-        provider: 'yandex',
-        state: defaultState(),
-        createdAt: Date.now()
-      };
+      user = { id: crypto.randomUUID(), email, provider: 'yandex', state: defaultState(), createdAt: Date.now() };
       db.users.push(user);
+      saveDb(db);
     }
     const sid = createSession(user);
-    res.writeHead(302, {
-      'Set-Cookie': cookieHeader(sid),
-      'Location': '/'
-    });
+    res.writeHead(302, { 'Set-Cookie': cookieHeader(req, sid), 'Location': '/' });
     res.end();
   } catch (e) {
     console.error('Yandex auth error:', e.message);
@@ -319,7 +309,7 @@ async function handleYandexCallback(req, res, urlObj) {
   }
 }
 
-/* ================= HTTP SERVER ================= */
+/* ================= HTTP ================= */
 const MIME = {
   '.html': 'text/html; charset=utf-8',
   '.js': 'text/javascript; charset=utf-8',
@@ -341,7 +331,6 @@ const server = http.createServer(async (req, res) => {
   const urlObj = new URL(req.url, 'http://localhost');
   const pathname = decodeURIComponent(urlObj.pathname);
 
-  /* --- CONFIG --- */
   if (req.method === 'GET' && pathname === '/api/config') {
     return json(res, 200, {
       hasEnvKey: !!process.env.GIGACHAT_AUTH_KEY,
@@ -349,15 +338,14 @@ const server = http.createServer(async (req, res) => {
     });
   }
 
-  /* --- AUTH: REGISTER --- */
   if (req.method === 'POST' && pathname === '/api/auth/register') {
     try {
       const body = JSON.parse(await readBody(req));
       const email = String(body.email || '').trim().toLowerCase();
       const password = String(body.password || '');
-      if (!email.includes('@')) return json(res, 400, { error: 'Некорректная почта' });
+      if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return json(res, 400, { error: 'Некорректная почта' });
       if (password.length < 4) return json(res, 400, { error: 'Пароль минимум 4 символа' });
-      if (db.users.some(u => u.email === email)) return json(res, 400, { error: 'Такой пользователь уже есть' });
+      if (db.users.some(u => u.email === email)) return json(res, 400, { error: 'Пользователь с такой почтой уже существует' });
 
       const salt = crypto.randomBytes(16).toString('hex');
       const user = {
@@ -370,15 +358,17 @@ const server = http.createServer(async (req, res) => {
         createdAt: Date.now()
       };
       db.users.push(user);
+      saveDb(db);
+
       const sid = createSession(user);
-      return json(res, 200, { user: { id: user.id, email: user.email }, state: user.state },
-        { 'Set-Cookie': cookieHeader(sid) });
+      return json(res, 200,
+        { user: { id: user.id, email: user.email }, state: user.state },
+        { 'Set-Cookie': cookieHeader(req, sid) });
     } catch (e) {
       return json(res, 500, { error: e.message });
     }
   }
 
-  /* --- AUTH: LOGIN --- */
   if (req.method === 'POST' && pathname === '/api/auth/login') {
     try {
       const body = JSON.parse(await readBody(req));
@@ -390,36 +380,32 @@ const server = http.createServer(async (req, res) => {
       if (hash !== user.passHash) return json(res, 400, { error: 'Неверная почта или пароль' });
 
       const sid = createSession(user);
-      return json(res, 200, { user: { id: user.id, email: user.email }, state: user.state },
-        { 'Set-Cookie': cookieHeader(sid) });
+      return json(res, 200,
+        { user: { id: user.id, email: user.email }, state: user.state },
+        { 'Set-Cookie': cookieHeader(req, sid) });
     } catch (e) {
       return json(res, 500, { error: e.message });
     }
   }
 
-  /* --- AUTH: LOGOUT --- */
   if (req.method === 'POST' && pathname === '/api/auth/logout') {
     const cookies = parseCookies(req);
     if (cookies.sid) { delete db.sessions[cookies.sid]; saveDb(db); }
     return json(res, 200, { ok: true }, { 'Set-Cookie': 'sid=; HttpOnly; Path=/; Max-Age=0' });
   }
 
-  /* --- AUTH: ME --- */
   if (req.method === 'GET' && pathname === '/api/auth/me') {
     const user = getAuthUser(req);
     if (!user) return json(res, 401, { error: 'Не авторизован' });
     return json(res, 200, { user: { id: user.id, email: user.email }, state: user.state });
   }
 
-  /* --- AUTH: YANDEX --- */
   if (req.method === 'GET' && pathname === '/api/auth/yandex') {
     const clientId = process.env.YANDEX_CLIENT_ID;
     if (!clientId) return json(res, 400, { error: 'Яндекс OAuth не настроен' });
     const redirectUri = process.env.YANDEX_REDIRECT_URI || `${publicBaseUrl(req)}/api/auth/yandex/callback`;
     const authUrl = 'https://oauth.yandex.ru/authorize?' + new URLSearchParams({
-      response_type: 'code',
-      client_id: clientId,
-      redirect_uri: redirectUri
+      response_type: 'code', client_id: clientId, redirect_uri: redirectUri
     }).toString();
     res.writeHead(302, { Location: authUrl });
     return res.end();
@@ -428,7 +414,6 @@ const server = http.createServer(async (req, res) => {
     return handleYandexCallback(req, res, urlObj);
   }
 
-  /* --- STATE --- */
   if (req.method === 'PUT' && pathname === '/api/state') {
     const user = getAuthUser(req);
     if (!user) return json(res, 401, { error: 'Не авторизован' });
@@ -443,7 +428,6 @@ const server = http.createServer(async (req, res) => {
     }
   }
 
-  /* --- GIGACHAT --- */
   if (req.method === 'POST' && pathname === '/api/gigachat') {
     const user = getAuthUser(req);
     if (!user && process.env.ALLOW_ANON_GIGACHAT !== '1') {
@@ -466,7 +450,6 @@ const server = http.createServer(async (req, res) => {
     }
   }
 
-  /* --- STATIC --- */
   let rel = pathname === '/' ? '/index.html' : pathname;
   const filePath = path.join(ROOT, path.normalize(rel));
   if (!filePath.startsWith(ROOT)) { res.writeHead(403); res.end('Forbidden'); return; }
